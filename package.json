@@ -2,7 +2,7 @@
   "name": "shelf",
   "private": true,
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shelf: pick what to play from your Steam library",
   "author": "CallMeKakashi <kakashi@vanguard.com>",
   "type": "module",
