@@ -6,8 +6,8 @@ A desktop and web dashboard for your Steam library that helps you pick what to p
 
 -   **Home**: one suggested game, plus games to continue, nearly finished and never started.
 -   **Library**: search, sort, filter by genre, group, and hide games.
--   **Game pages**: achievements, video guide links and notes.
--   **Goals**: the easiest achievements to get next, games with only a few left, and your rarest unlocks.
+-   **Game pages**: achievements with rarity, Missable, Grind and Skip flags, video guide links and notes.
+-   **Goals**: the easiest achievements to get next, games with only a few left, your rarest unlocks and completed games by year.
 -   **Pins and Play Next**: keep games you're working on at the top of Home.
 -   **Compare**: your achievements in a game beside a friend's.
 -   **Time to beat** (optional): from IGDB, with your own free Twitch application.

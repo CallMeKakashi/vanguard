@@ -1,8 +1,9 @@
 import { ArrowLeft, Play, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { art, FullAchievement, hours, useAchievements, headerFallback, useTimeToBeat } from '../lib/api';
+import { Flags, FLAGS, flagsKey, orderByFlag, rarity } from '../lib/goals';
 import { go, useRoute } from '../lib/route';
-import { emit, useHidden, useStored, write } from '../lib/store';
+import { emit, readJson, useHidden, useStored, write } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import Compare from './Compare';
@@ -30,9 +31,16 @@ function Notes({ storageKey, oldKey, label, feature }: { storageKey: string; old
     );
 }
 
-function Achievement({ game, a, open, toggle }: { game: Game; a: FullAchievement; open: boolean; toggle: () => void }) {
+function Achievement({ game, a, flags, open, toggle }: { game: Game; a: FullAchievement; flags: Flags; open: boolean; toggle: () => void }) {
     const video = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${game.name} ${a.name} achievement guide`)}`;
     const name = a.name ?? a.apiname;
+    const flag = flags[a.apiname];
+    const setFlag = (value: string) => {
+        const next = { ...readJson<Flags>(flagsKey(game.appid), {}) };
+        if (value) next[a.apiname] = value as Flags[string];
+        else delete next[a.apiname];
+        write(flagsKey(game.appid), next);
+    };
 
     return (
         <div className="card p-3">
@@ -42,13 +50,21 @@ function Achievement({ game, a, open, toggle }: { game: Game; a: FullAchievement
                     <h3 className="break-words">{name}</h3>
                     <p className="text-muted">{a.description || 'Hidden achievement'}</p>
                     <p className="text-[13px] text-muted tabular-nums">
-                        {a.achieved ? <><Trophy size={13} className="mr-1 inline" aria-hidden />Unlocked</> : 'Locked'} · {a.percent.toFixed(1)}% of players
+                        {a.achieved ? <><Trophy size={13} className="mr-1 inline" aria-hidden />Unlocked</> : 'Locked'} · {a.percent.toFixed(1)}% of players{a.percent > 0 && ` · ${rarity(a.percent)}`}
+                        {flag && <> · <strong>{FLAGS[flag]}</strong></>}
                     </p>
                 </div>
                 <button className="btn" aria-expanded={open} aria-label={`Guide and note for ${name}`} onClick={toggle}>Guide</button>
             </div>
             {open && (
                 <div className="mt-3 space-y-3">
+                    <label className="block">
+                        <span className="mb-1 block text-muted">Flag</span>
+                        <select className="field" value={flag ?? ''} onChange={e => setFlag(e.target.value)}>
+                            <option value="">None</option>
+                            {Object.entries(FLAGS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                    </label>
                     <a className="btn" href={video} target="_blank" rel="noreferrer" onClick={() => track('guide.video')}>Find video guide</a>
                     <Notes storageKey={`vanguard-notes-${game.appid}-${a.apiname}`} oldKey={`vanguard-notes-${game.appid}-${name}`} label="Achievement note" feature="notes.achievement" />
                 </div>
@@ -57,10 +73,15 @@ function Achievement({ game, a, open, toggle }: { game: Game; a: FullAchievement
     );
 }
 
+const SHOW = { all: 'All', locked: 'Locked', unlocked: 'Unlocked' };
+
 function Achievements({ game }: { game: Game }) {
     const { data, isLoading, isError, refetch } = useAchievements(game);
     // Held here because a row scrolled far away is taken out of the page.
     const [open, setOpen] = useState<string[]>([]);
+    const [show, setShow] = useState<keyof typeof SHOW>('all');
+    const rawFlags = useStored(flagsKey(game.appid));
+    const flags: Flags = rawFlags ? readJson<Flags>(flagsKey(game.appid), {}) : {};
     if (isLoading) return <p role="status" className="text-muted">Loading achievements…</p>;
     if (isError) return <Notice title="Couldn't load achievements"><button className="btn" onClick={() => refetch()}>Try again</button></Notice>;
     if (data?.private) return (
@@ -71,13 +92,21 @@ function Achievements({ game }: { game: Game }) {
     );
     if (!data?.list.length) return <p className="text-muted">This game has no achievements.</p>;
     const done = data.list.filter(a => a.achieved).length;
+    const rows = orderByFlag(data.list, flags).filter(a => show === 'all' || !!a.achieved === (show === 'unlocked'));
     return (
         <div className="space-y-4">
             <p className="tabular-nums">{done} of {data.list.length} unlocked</p>
             <progress className="meter" value={done} max={data.list.length} aria-label="Achievement progress" />
-            <VirtualRows list rows={() => data.list.map(a => ({
+            <div role="group" aria-label="Show achievements" className="flex flex-wrap gap-2">
+                {Object.entries(SHOW).map(([key, label]) => (
+                    <button key={key} className={`btn btn-quiet ${show === key ? 'font-bold underline decoration-mark decoration-2 underline-offset-8' : ''}`}
+                        aria-pressed={show === key} onClick={() => setShow(key as keyof typeof SHOW)}>{label}</button>
+                ))}
+            </div>
+            {!rows.length && <p className="text-muted">No {show} achievements.</p>}
+            <VirtualRows list rows={() => rows.map(a => ({
                 key: a.apiname, size: 112,
-                node: <div className="pb-3"><Achievement game={game} a={a} open={open.includes(a.apiname)}
+                node: <div className="pb-3"><Achievement game={game} a={a} flags={flags} open={open.includes(a.apiname)}
                     toggle={() => setOpen(o => o.includes(a.apiname) ? o.filter(x => x !== a.apiname) : [...o, a.apiname])} /></div>,
             }))} />
         </div>
