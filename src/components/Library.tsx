@@ -1,11 +1,10 @@
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { hours, useProgress } from '../lib/api';
 import { go, useRoute } from '../lib/route';
 import { readJson, useHidden, useStored } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
-import { GameCard, grid } from './ui';
+import { GameCard, grid, VirtualRows } from './ui';
 
 const FILTERS = { all: 'All', completed: 'Completed', hidden: 'Hidden' };
 const SORTS = { playtime: 'Most played', name: 'Name', recent: 'Recently played', metacritic: 'Metacritic score', release: 'Release date' };
@@ -121,51 +120,17 @@ export default function Library({ games }: { games: Game[] }) {
     );
 }
 
-// Only the rows near the viewport are in the page, so a library of thousands scrolls like one of sixty.
 function Shelves({ groups, card }: { groups: [string, Game[]][]; card: (g: Game) => ReactNode }) {
-    const box = useRef<HTMLDivElement>(null);
-    const [{ width, top }, setBox] = useState({ width: 0, top: 0 });
-    // The body also changes height when something above the list does, such as Genres opening.
-    useLayoutEffect(() => {
-        const measure = () => {
-            const width = box.current!.clientWidth, top = Math.round(box.current!.getBoundingClientRect().top + scrollY);
-            setBox(old => old.width === width && old.top === top ? old : { width, top });
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(document.body);
-        return () => observer.disconnect();
-    }, []);
-
-    // Matches the columns of `grid`: at least 13rem each, 1rem apart.
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const columns = Math.max(1, Math.floor((width + rem) / (14 * rem)));
-    const rows = groups.flatMap(([name, games]) => [
-        ...(name ? [{ key: name, name, games: null }] : []),
-        ...Array.from({ length: Math.ceil(games.length / columns) }, (_, i) => {
-            const row = games.slice(i * columns, (i + 1) * columns);
-            return { key: `${name}-${row[0].appid}`, name, games: row };
-        }),
-    ]);
-    const virtual = useWindowVirtualizer({
-        count: rows.length, scrollMargin: top, overscan: 3,
-        estimateSize: i => rows[i].games ? 260 : 44, getItemKey: i => rows[i].key,
-    });
-
-    return (
-        <div ref={box} className="relative" style={{ height: virtual.getTotalSize() }}>
-            {virtual.getVirtualItems().map(({ index, key, start }) => {
-                const { name, games } = rows[index];
-                return (
-                    // `top`, not `transform`: a transform would trap each card menu under the next row.
-                    <div key={key} data-index={index} ref={virtual.measureElement}
-                        className="absolute inset-x-0" style={{ top: start - top }}>
-                        {games
-                            ? <ul className={`${grid} pb-4`} aria-label={name || 'Games'}>{games.map(card)}</ul>
-                            : <h2 className="pb-3 text-xl">{name}</h2>}
-                    </div>
-                );
-            })}
-        </div>
-    );
+    return <VirtualRows rows={width => {
+        // Matches the columns of `grid`: at least 13rem each, 1rem apart.
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const columns = Math.max(1, Math.floor((width + rem) / (14 * rem)));
+        return groups.flatMap(([name, games]) => [
+            ...(name ? [{ key: name, size: 44, node: <h2 className="pb-3 text-xl">{name}</h2> }] : []),
+            ...Array.from({ length: Math.ceil(games.length / columns) }, (_, i) => {
+                const row = games.slice(i * columns, (i + 1) * columns);
+                return { key: `${name}-${row[0].appid}`, size: 260, node: <ul className={`${grid} pb-4`} aria-label={name || 'Games'}>{row.map(card)}</ul> };
+            }),
+        ]);
+    }} />;
 }

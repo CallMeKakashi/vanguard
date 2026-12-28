@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { displayId, fetchAchievements, FullAchievement, useAchievements, useFriends } from '../lib/api';
 import { track } from '../lib/usage';
 import { Game } from '../types';
-import { AchievementIcon } from './ui';
+import { AchievementIcon, VirtualRows } from './ui';
 
 export default function Compare({ game }: { game: Game }) {
     const friends = useFriends();
@@ -30,13 +30,16 @@ export default function Compare({ game }: { game: Game }) {
     const column = (title: string, list: FullAchievement[]) => (
         <section className="min-w-0">
             <h2 className="mb-2 text-xl break-words">{title} ({list.length})</h2>
-            <ul className="space-y-2">
-                {list.map(a => (
-                    <li key={a.apiname} className="card flex items-center gap-3 p-2">
-                        <AchievementIcon src={a.icon} /><span className="min-w-0 break-words">{a.name}</span>
-                    </li>
-                ))}
-            </ul>
+            <VirtualRows list rows={() => list.map(a => ({
+                key: a.apiname, size: 72,
+                node: (
+                    <div className="pb-2">
+                        <div className="card flex items-center gap-3 p-2">
+                            <AchievementIcon src={a.icon} /><span className="min-w-0 break-words">{a.name}</span>
+                        </div>
+                    </div>
+                ),
+            }))} />
         </section>
     );
 

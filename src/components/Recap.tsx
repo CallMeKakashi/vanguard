@@ -8,7 +8,7 @@ import { useStored } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import { Bars } from './Stats';
-import { AchievementIcon } from './ui';
+import { AchievementIcon, VirtualRows } from './ui';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const day = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -154,8 +154,10 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
             {playedGames.length > 0 && (
                 <section aria-labelledby="played" className="space-y-4">
                     <h2 id="played" className="text-xl">{count(playedGames.length, 'game')} you played</h2>
-                    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-                        {playedGames.map(g => {
+                    <VirtualRows rows={() => {
+                        // The same breakpoints as `grid-cols-2 sm:grid-cols-3 lg:grid-cols-5`.
+                        const columns = matchMedia('(min-width: 64rem)').matches ? 5 : matchMedia('(min-width: 40rem)').matches ? 3 : 2;
+                        const tile = (g: (typeof playedGames)[number]) => {
                             const n = unlockedBy.get(displayId(g));
                             return (
                                 <li key={g.appid} className="min-w-0">
@@ -168,8 +170,12 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
                                     </a>
                                 </li>
                             );
-                        })}
-                    </ul>
+                        };
+                        return Array.from({ length: Math.ceil(playedGames.length / columns) }, (_, i) => {
+                            const row = playedGames.slice(i * columns, (i + 1) * columns);
+                            return { key: String(row[0].appid), size: 180, node: <ul className="grid grid-cols-2 gap-x-3 pb-5 sm:grid-cols-3 lg:grid-cols-5">{row.map(tile)}</ul> };
+                        });
+                    }} />
                 </section>
             )}
 
