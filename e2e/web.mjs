@@ -259,6 +259,8 @@ test('achievements are read once, then come from the saved copy', async () => {
     await page.getByRole('region', { name: 'Suggested game' }).waitFor();
     assert.ok(asked > 0);
     asked = 0;
+    // However old the saved copy is, an unplayed game is not read again.
+    await page.clock.setFixedTime(Date.now() + 90 * 86400_000);
     await page.reload();
     await see('Continue playing');
     await page.waitForTimeout(1500);
