@@ -45,11 +45,21 @@ const dress = (g: Game): Game =>
 // Lookups by Elden Ring's id keep the last match, so the co-op entry goes first and the real game wins.
 const coopFirst = (list: Game[]) => [...list].sort((a, b) => Number(b.appid === 480) - Number(a.appid === 480));
 
+function saveMeta(appid: number, data: { genres?: { description: string }[] }) {
+    write(`vanguard-meta-${appid}`, data);
+    const known = new Set(readJson<string[]>('vanguard-genres', []));
+    (data.genres ?? []).forEach(x => known.add(x.description));
+    write('vanguard-genres', [...known].sort());
+}
+
 /** Newer games keep their header image at an address only the store knows. */
 export function headerFallback(img: HTMLImageElement, appid: number) {
     if (img.dataset.retried) return;
     img.dataset.retried = 'true';
-    steamGet(`store/${appid}`).then(data => { if (data.header_image) img.src = data.header_image; }, () => {});
+    const show = (data: { header_image?: string }) => { if (data.header_image) img.src = data.header_image; };
+    const saved = readJson<{ header_image?: string } | null>(`vanguard-meta-${appid}`, null);
+    if (saved) show(saved);
+    else steamGet(`store/${appid}`).then(data => { saveMeta(appid, data); show(data); }, () => {});
 }
 
 export const art = (g: Game, kind: 'header' | 'library_hero' = 'header') =>
@@ -161,8 +171,8 @@ async function queued<T>(task: () => Promise<T>): Promise<T> {
 const MONTH = 1000 * 60 * 60 * 24 * 30;
 
 /**
- * Achievements only unlock while playing, so a saved copy stays right until the playtime changes.
- * It is also re-read monthly, because the share of players who have each one drifts.
+ * Achievements only unlock while playing, so a saved copy is kept until the playtime changes.
+ * The share of players who have each one, and any added by an update, are picked up then too.
  */
 const achievementQuery = (steamId: string, game: Game) => {
     const appid = displayId(game);
@@ -171,11 +181,11 @@ const achievementQuery = (steamId: string, game: Game) => {
         queryKey: ['achievements', steamId, appid, played],
         queryFn: async () => {
             const key = `achievements:${steamId}:${game.appid}`;
-            const saved = await cacheGet<{ played: number; at: number; data: GameAchievements }>(key);
-            if (saved && saved.played === played && Date.now() - saved.at < MONTH) return saved.data;
+            const saved = await cacheGet<{ played: number; data: GameAchievements }>(key);
+            if (saved && saved.played === played) return saved.data;
             const data = await queued(() => fetchAchievements(steamId, appid));
             // Names or percentages that failed to load are asked for again next time.
-            if (!data.private && !(data.partial && data.list.length)) await cacheSet(key, { played, at: Date.now(), data });
+            if (!data.private && !(data.partial && data.list.length)) await cacheSet(key, { played, data });
             return data;
         },
         staleTime: Infinity,
@@ -214,7 +224,7 @@ export function useReplay(year: number) {
             const saved = await cacheGet<{ at: number; data: Replay }>(key);
             if (saved && (year < new Date(saved.at).getFullYear() || Date.now() - saved.at < MONTH / 30)) return saved.data;
             const data = parseReplay(await steamGet(`replay/${steamId}/${year}`));
-            if (data) await cacheSet(key, { at: Date.now(), data });
+            await cacheSet(key, { at: Date.now(), data }); // "no review" is remembered too
             return data;
         },
     });
@@ -247,7 +257,7 @@ export function useTimeToBeat(appid: number) {
             const data = desktop
                 ? await timeToBeat(appid, id, secret, (await import('@tauri-apps/plugin-http')).fetch)
                 : await server('ttb', { appid, id, secret }) as TimeToBeat | null;
-            if (data) await cacheSet(key, { at: Date.now(), data });
+            await cacheSet(key, { at: Date.now(), data }); // so is "IGDB has no figure"
             return data;
         },
     });
@@ -281,10 +291,7 @@ export function useStoreSync(games: Game[]) {
                 try {
                     const data = await steamGet(`store/${displayId(g)}`);
                     if (stopped) return;
-                    write(key, data);
-                    const known = new Set(readJson<string[]>('vanguard-genres', []));
-                    (data.genres ?? []).forEach((x: { description: string }) => known.add(x.description));
-                    write('vanguard-genres', [...known].sort());
+                    saveMeta(g.appid, data);
                     await wait(1500);
                 } catch {
                     await wait(60_000); // rate limited or offline
