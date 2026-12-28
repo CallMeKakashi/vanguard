@@ -1,3 +1,5 @@
+import { rarity } from './goals.ts';
+
 // Steam only reports lifetime playtime, so yearly hours come from saved snapshots.
 export interface Snapshot { date: string; minutes: Record<number, number> }
 
@@ -71,11 +73,17 @@ export interface YearSummary<A> {
     /** Games with unlocks this year, most first. */
     games: { appid: number; unlocked: number }[];
     rarest: { appid: number; achievement: A }[];
+    first?: { appid: number; achievement: A };
+    last?: { appid: number; achievement: A };
+    /** The date with the most unlocks; the earliest one when several tie. */
+    bestDay?: { time: number; unlocked: number };
+    /** Unlocks by rarity word. Those Steam gave no percentage for are left out. */
+    rarity: Record<string, number>;
 }
 
 /** Everything Steam can date: unlocks have a time, so this is exact for any year. */
 export function summarizeYear<A extends Unlockable>(byId: Map<number, A[]>, year: number): YearSummary<A> {
-    const summary: YearSummary<A> = { unlocked: 0, completed: [], months: Array(12).fill(0), games: [], rarest: [] };
+    const summary: YearSummary<A> = { unlocked: 0, completed: [], months: Array(12).fill(0), games: [], rarest: [], rarity: {} };
     byId.forEach((list, appid) => {
         const inYear = list.filter(a => a.achieved && new Date(a.unlocktime * 1000).getFullYear() === year);
         if (!inYear.length) return;
@@ -89,6 +97,19 @@ export function summarizeYear<A extends Unlockable>(byId: Map<number, A[]>, year
         if (finished) summary.completed.push(appid);
     });
     summary.games.sort((a, b) => b.unlocked - a.unlocked);
+    const inOrder = [...summary.rarest].sort((a, b) => a.achievement.unlocktime - b.achievement.unlocktime);
+    summary.first = inOrder[0];
+    summary.last = inOrder[inOrder.length - 1];
+    const days = new Map<string, { time: number; unlocked: number }>();
+    for (const { achievement: a } of inOrder) {
+        const date = new Date(a.unlocktime * 1000).toDateString();
+        const d = days.get(date) ?? { time: a.unlocktime, unlocked: 0 };
+        d.unlocked++;
+        days.set(date, d);
+        if (!summary.bestDay || d.unlocked > summary.bestDay.unlocked) summary.bestDay = d;
+        const word = rarity(a.percent);
+        if (word) summary.rarity[word] = (summary.rarity[word] ?? 0) + 1;
+    }
     // A percentage of 0 means Steam gave none, not that nobody has it.
     summary.rarest = summary.rarest.filter(r => r.achievement.percent > 0)
         .sort((a, b) => a.achievement.percent - b.achievement.percent).slice(0, 5);

@@ -208,13 +208,15 @@ test('recap: this year from unlock dates, hours from snapshots', async () => {
     const minutes = Object.fromEntries(games.map(g => [g.appid, g.playtime_forever]));
     delete minutes[1006];
     minutes[1001] -= 600;
-    await open('#/stats', { store: { [`vanguard-snapshots-${STEAM_ID}`]: JSON.stringify([{ date: `${year}-01-01`, minutes }]) } });
+    await open('#/stats', { store: { [`vanguard-snapshots-${STEAM_ID}`]: JSON.stringify([{ date: `${year}-01-01`, minutes }]), 'vanguard-meta-1001': '{"genres":[{"description":"Action"}]}' } });
     await see('Total time played');
     await page.getByRole('link', { name: 'Open recap' }).click();
     await page.getByRole('heading', { name: `${year} in games` }).waitFor();
     await see(/You unlocked 15 achievements in 5 games and completed 1\./);
     await see('Month by month');
     await see('Your rarest unlocks');
+    for (const heading of ['Moments', 'How rare they were', 'Unlocks by genre', 'Completed this year']) await page.getByRole('heading', { name: heading }).first().waitFor();
+    await see(/Biggest day:/);
     await see('6 games you played');
     await see(/10 h played between/);
     await see(/New in your library: .*Terraria/);

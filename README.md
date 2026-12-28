@@ -11,7 +11,7 @@ A desktop and web dashboard for your Steam library that helps you pick what to p
 -   **Pins and Play Next**: keep games you're working on at the top of Home.
 -   **Compare**: your achievements in a game beside a friend's.
 -   **Time to beat** (optional): from IGDB, with your own free Twitch application.
--   **Stats and yearly recap**: playtime and top games, plus a recap of each year's achievements and games. It's announced in December and finalised in January. Hours come from Steam's year in review; when Steam has none, Shelf counts them from when you start using it.
+-   **Stats and yearly recap**: playtime and top games, plus a recap of each year's achievements and games. It compares with the year before and shows your biggest day, rarity and genre mix and completed games. It's announced in December and finalised in January. Hours come from Steam's year in review; when Steam has none, Shelf counts them from when you start using it.
 -   **Friends**: see who is online.
 -   **Usage**: Settings shows which features you use. The counts never leave your device.
 

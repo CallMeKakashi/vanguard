@@ -64,3 +64,13 @@ test('reads a year in review, and nothing from an empty one', () => {
     assert.equal(replay.months[2], 7200);
     assert.equal(replay.streak, 9);
 });
+
+test('a year summary has moments and a rarity mix', () => {
+    const a = (apiname: string, date: string, percent: number) => ({ apiname, achieved: 1, unlocktime: new Date(date).getTime() / 1000, percent });
+    const summary = summarizeYear(new Map([[1, [a('b', '2026-05-02T10:00', 60), a('c', '2026-05-02T23:00', 3), a('a', '2026-01-09T12:00', 0), a('d', '2026-08-01T12:00', 10)]]]), 2026);
+    assert.equal(summary.first!.achievement.apiname, 'a');
+    assert.equal(summary.last!.achievement.apiname, 'd');
+    assert.equal(summary.bestDay!.unlocked, 2);
+    assert.deepEqual(summary.rarity, { Common: 1, 'Very rare': 1, Rare: 1 });
+    assert.equal(summarizeYear(new Map(), 2026).bestDay, undefined);
+});
