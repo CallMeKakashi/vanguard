@@ -4,7 +4,7 @@ import { art, displayId, headerFallback, hours, useCredentials, useManyAchieveme
 import { saveRecapImage } from '../lib/card';
 import { computeRecap, Played, Snapshot, summarizeYear } from '../lib/recap';
 import { go } from '../lib/route';
-import { useStored } from '../lib/store';
+import { readJson, useStored } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import { Bars } from './Stats';
@@ -13,6 +13,8 @@ import { AchievementIcon, VirtualRows } from './ui';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const day = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const date = (unix: number) => new Date(unix * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+const change = (now: number, before: number) => now === before ? 'the same' : `${Math.abs(now - before)} ${now > before ? 'more' : 'fewer'}`;
 
 const Cover = ({ game, className }: { game: Game; className: string }) => (
     <img src={art(game)} alt="" className={`art ${className}`} onError={e => headerFallback(e.currentTarget, displayId(game))} />
@@ -45,12 +47,13 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
     const now = new Date();
     const thisYear = now.getFullYear();
 
-    // A game untouched since before the year cannot hold an unlock from it.
-    const start = new Date(year, 0, 1).getTime() / 1000;
+    // A game untouched since before last year cannot hold an unlock from it or from this one.
+    const start = new Date(year - 1, 0, 1).getTime() / 1000;
     const dated = games.some(g => g.rtime_last_played);
     const candidates = games.filter(g => g.playtime_forever > 0 && (!dated || (g.rtime_last_played ?? 0) >= start));
     const achievements = useManyAchievements(candidates);
     const summary = summarizeYear(achievements.byId, year);
+    const last = summarizeYear(achievements.byId, year - 1);
     const hoursRecap = computeRecap(snapshots, year);
     const replay = useReplay(year);
     const time = replay.data;
@@ -61,6 +64,13 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
     const playedGames = [...new Set([...(time?.games.map(g => g.appid) ?? []), ...(played[year] ?? []), ...summary.games.map(g => g.appid)].flatMap(id => byId.get(id) ?? []))]
         .sort((a, b) => (unlockedBy.get(displayId(b)) ?? 0) - (unlockedBy.get(displayId(a)) ?? 0) || b.playtime_forever - a.playtime_forever);
     const top = summary.games[0] && byId.get(summary.games[0].appid);
+    const genres = new Map<string, number>();
+    summary.games.forEach(g => {
+        const game = byId.get(g.appid);
+        const meta = game && readJson<{ genres?: { description: string }[] } | null>(`vanguard-meta-${game.appid}`, null);
+        meta?.genres?.forEach(x => genres.set(x.description, (genres.get(x.description) ?? 0) + g.unlocked));
+    });
+    const topGenres = [...genres].sort((a, b) => b[1] - a[1]).slice(0, 5);
     const busiest = summary.months.indexOf(Math.max(...summary.months));
 
     const earliest = Math.min(thisYear, ...Object.keys(played).map(Number), ...snapshots.map(s => Number(s.date.slice(0, 4))));
@@ -87,6 +97,8 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
                     track('recap.image');
                     saveRecapImage(year, [
                         summary.unlocked ? `${count(summary.unlocked, 'achievement')} unlocked in ${count(summary.games.length, 'game')}` : 'No achievements unlocked yet',
+                        ...(summary.completed.length ? [`${count(summary.completed.length, 'game')} completed`] : []),
+                        ...(summary.bestDay && summary.bestDay.unlocked > 1 ? [`Biggest day: ${summary.bestDay.unlocked} on ${date(summary.bestDay.time)}`] : []),
                         ...(time?.seconds ? [`${hours(time.seconds / 60)} played`] : []),
                         ...(time && time.streak > 1 ? [`Longest run: ${time.streak} days in a row`] : []),
                         ...(top ? [`Most achievements in ${top.name}`] : []),
@@ -112,6 +124,12 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
                         </> : `No achievements unlocked in ${year} yet.`}
                     </p>
 
+                    {last.unlocked > 0 && (
+                        <p className="text-muted">
+                            Compared with {year - 1}: achievements {change(summary.unlocked, last.unlocked)}, games with unlocks {change(summary.games.length, last.games.length)}, completed {change(summary.completed.length, last.completed.length)}.
+                        </p>
+                    )}
+
                     {top && (
                         <section aria-labelledby="top" className="card grid overflow-hidden md:grid-cols-[3fr_2fr]">
                             <Cover game={top} className="aspect-[460/215] h-full" />
@@ -128,6 +146,42 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
                             <h2 id="months" className="text-xl">Month by month</h2>
                             <p className="text-muted">{MONTHS[busiest]} was your busiest, with {count(summary.months[busiest], 'unlock')}.</p>
                             <Months values={summary.months} label={String} say={v => count(v, 'achievement')} />
+                        </section>
+                    )}
+
+                    {summary.bestDay && summary.first && summary.last && (
+                        <section aria-labelledby="moments" className="space-y-3">
+                            <h2 id="moments" className="text-xl">Moments</h2>
+                            <ul className="space-y-1">
+                                <li>Biggest day: <strong>{count(summary.bestDay.unlocked, 'unlock')}</strong> on {date(summary.bestDay.time)}.</li>
+                                {([['First', summary.first], ['Latest', summary.last]] as const).map(([label, m]) => (
+                                    <li key={label} className="break-words">{label} unlock: <strong>{m.achievement.name}</strong> in {nameOf(m.appid)}, {date(m.achievement.unlocktime)}.</li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+
+                    {Object.keys(summary.rarity).length > 0 && (
+                        <section aria-labelledby="mix" className="space-y-3">
+                            <h2 id="mix" className="text-xl">How rare they were</h2>
+                            <Bars rows={['Common', 'Uncommon', 'Rare', 'Very rare'].filter(w => summary.rarity[w])
+                                .map(w => ({ label: w, value: summary.rarity[w], text: String(summary.rarity[w]) }))} />
+                        </section>
+                    )}
+
+                    {topGenres.length > 0 && (
+                        <section aria-labelledby="genres" className="space-y-3">
+                            <h2 id="genres" className="text-xl">Unlocks by genre</h2>
+                            <Bars rows={topGenres.map(([label, value]) => ({ label, value, text: String(value) }))} />
+                        </section>
+                    )}
+
+                    {summary.completed.length > 0 && (
+                        <section aria-labelledby="finished" className="space-y-3">
+                            <h2 id="finished" className="text-xl">Completed this year</h2>
+                            <ul className="flex flex-wrap gap-x-5 gap-y-1">
+                                {summary.completed.map(id => <li key={id}><a className="underline break-words" href={`#/game/${byId.get(id)?.appid ?? id}`}>{nameOf(id)}</a></li>)}
+                            </ul>
                         </section>
                     )}
 
