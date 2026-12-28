@@ -20,7 +20,7 @@ Runs as a web app or Tauri desktop app. Data comes from the Steam Web API. The w
 
 ## Capabilities and Constraints
 
-- Features and data are listed in README.md and CONTEXT.md; planned changes are in docs/PLAN.md.
+- Features and data are listed in README.md and CONTEXT.md.
 - User data stays on the machine.
 - Steam reports lifetime and two-week playtime only.
 
@@ -30,7 +30,7 @@ None. Name, logo, military wording and the three themes may all change in the re
 
 ## Evidence on Hand
 
-docs/dashboard-screenshot.png shows the current UI. Game art comes from Steam's CDN.
+Game art comes from Steam's CDN.
 
 ## Product Principles
 

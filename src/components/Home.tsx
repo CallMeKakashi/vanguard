@@ -82,7 +82,7 @@ export default function Home({ games }: { games: Game[] }) {
             )}
             {pick ? (
                 <section aria-label="Suggested game" className="card grid overflow-hidden md:grid-cols-[3fr_2fr]">
-                    <img src={art(pick.game, 'library_hero')} alt="" className="art h-48 md:h-full md:max-h-80"
+                    <img key={pick.game.appid} src={art(pick.game, 'library_hero')} alt="" className="art h-48 md:h-full md:max-h-80"
                         onError={e => {
                             const img = e.currentTarget;
                             if (img.src !== art(pick.game)) img.src = art(pick.game);

@@ -1,3 +1,5 @@
+import { saveFile } from './desktop';
+
 /** Draws the year's figures to a PNG. Text only: Steam's artwork cannot be read back from a canvas. */
 export function saveRecapImage(year: number, lines: string[]) {
     const canvas = document.createElement('canvas');
@@ -22,8 +24,5 @@ export function saveRecapImage(year: number, lines: string[]) {
     }
     c.fillStyle = '#b4bac4';
     c.fillText('Shelf', 80, 1270);
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `shelf-${year}.png`;
-    link.click();
+    canvas.toBlob(blob => { if (blob) saveFile(`shelf-${year}.png`, blob).catch(e => console.error(e)); });
 }

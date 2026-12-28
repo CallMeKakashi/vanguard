@@ -23,8 +23,6 @@ app.post('/api/config', (req, res) => {
     res.json({ success: true });
 });
 
-app.get('/api/health', (_req, res) => void res.json({ status: 'active', config: !!apiKey }));
-
 app.post('/api/ttb', async (req, res) => {
     const { appid, id, secret } = req.body ?? {};
     if (!Number.isInteger(appid) || typeof id !== 'string' || typeof secret !== 'string') return void res.status(400).json({ error: 'Bad request' });

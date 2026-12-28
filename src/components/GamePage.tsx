@@ -2,24 +2,29 @@ import { ArrowLeft, Play, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { art, FullAchievement, hours, useAchievements, headerFallback, useTimeToBeat } from '../lib/api';
 import { go, useRoute } from '../lib/route';
-import { useHidden, useStored } from '../lib/store';
+import { emit, useHidden, useStored, write } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import Compare from './Compare';
 import { AchievementIcon, launch, ListButtons, Notice } from './ui';
 
-function Notes({ storageKey, label, feature }: { storageKey: string; label: string; feature: 'notes.game' | 'notes.achievement' }) {
-    const stored = useStored(storageKey);
+/** `oldKey` is where an earlier version saved the note; it is read until the note is next edited. */
+function Notes({ storageKey, oldKey, label, feature }: { storageKey: string; oldKey?: string; label: string; feature: 'notes.game' | 'notes.achievement' }) {
+    const current = useStored(storageKey);
+    const old = useStored(oldKey ?? storageKey);
+    const stored = current ?? old;
+    const save = (text: string) => {
+        if (oldKey && oldKey !== storageKey) localStorage.removeItem(oldKey);
+        if (!text) localStorage.removeItem(storageKey);
+        if (text) write(storageKey, text);
+        else emit();
+    };
     return (
         <label className="block">
             <span className="mb-1 block text-muted">{label}</span>
             <textarea className="field" rows={feature === 'notes.game' ? 12 : 3} value={stored ?? ''}
                 onFocus={() => track(feature)}
-                onChange={e => {
-                    if (e.target.value) localStorage.setItem(storageKey, e.target.value);
-                    else localStorage.removeItem(storageKey);
-                    window.dispatchEvent(new Event('storage'));
-                }} />
+                onChange={e => save(e.target.value)} />
             <span className="text-[13px] text-muted">Saved on this device as you type.</span>
         </label>
     );
@@ -46,7 +51,7 @@ function Achievement({ game, a }: { game: Game; a: FullAchievement }) {
             {open && (
                 <div className="mt-3 space-y-3">
                     <a className="btn" href={video} target="_blank" rel="noreferrer" onClick={() => track('guide.video')}>Find video guide</a>
-                    <Notes storageKey={`vanguard-notes-${game.appid}-${name}`} label="Achievement note" feature="notes.achievement" />
+                    <Notes storageKey={`vanguard-notes-${game.appid}-${a.apiname}`} oldKey={`vanguard-notes-${game.appid}-${name}`} label="Achievement note" feature="notes.achievement" />
                 </div>
             )}
         </li>

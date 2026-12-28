@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import { version } from '../../package.json';
 import { useCredentials } from '../lib/api';
 import { cacheClear } from '../lib/cache';
-import { desktop, openExternal } from '../lib/desktop';
+import { desktop, openExternal, saveFile } from '../lib/desktop';
 import { go } from '../lib/route';
 import { useStored, write } from '../lib/store';
 import { FEATURES, Feature, readUsage, resetUsage, track } from '../lib/usage';
@@ -19,11 +19,7 @@ function Usage() {
         const all = Object.fromEntries(Object.keys(localStorage)
             .filter(isOwn)
             .map(k => [k, localStorage.getItem(k)]));
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' }));
-        link.download = 'shelf-data.json';
-        link.click();
-        URL.revokeObjectURL(link.href);
+        saveFile('shelf-data.json', new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' })).catch(e => console.error(e));
     };
 
     return (

@@ -22,6 +22,8 @@ jobs:
           node-version: 22
           cache: 'npm'
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -43,3 +45,4 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Shelf ${{ github.ref_name }}
           prerelease: ${{ contains(github.ref_name, '-') }}
+          args: ${{ runner.os == 'macOS' && '--target universal-apple-darwin' || '' }}
