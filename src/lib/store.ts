@@ -19,7 +19,11 @@ export function readJson<T>(key: string, fallback: T): T {
 }
 
 export function write(key: string, value: unknown) {
-    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    try {
+        localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    } catch (error) {
+        console.error(`Couldn't save ${key}`, error); // storage is full; keep running
+    }
     emit();
 }
 

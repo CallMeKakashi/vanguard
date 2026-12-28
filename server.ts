@@ -10,7 +10,11 @@ const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || '127.0.0.1';
 let apiKey = '';
 
-app.use(cors());
+// Only this app's own pages may read answers, which cost the user's API key.
+app.use(cors({ origin: ['http://localhost:5180', 'http://127.0.0.1:5180', 'http://localhost:4173'] }));
+// A page on another name pointed at this machine (DNS rebinding) is turned away.
+app.use((req, res, next) => (HOST !== '127.0.0.1' || ['localhost', '127.0.0.1'].includes(req.hostname)
+    ? next() : void res.status(403).json({ error: 'Forbidden' })));
 app.use(express.json());
 
 app.post('/api/config', (req, res) => {

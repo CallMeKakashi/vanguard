@@ -26,3 +26,8 @@ test('a rate-limited store lookup is an error, ids are escaped, unknown routes a
     assert.ok(seen.includes('steamid=1%26x%3D2'));
     await assert.rejects(steam('nope/1', 'k'), SteamError);
 });
+
+test('a rate-limited achievements read is an error, not an empty game', async () => {
+    const fake = (async () => new Response('{}', { status: 429 })) as typeof fetch;
+    await assert.rejects(steam('achievements/1/2', 'k', fake), SteamError);
+});

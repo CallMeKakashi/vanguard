@@ -82,6 +82,16 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const isOwn = (k: string) => k === 'vanguard-usage' || k.startsWith('vanguard-snapshots-') || k.startsWith('vanguard-played-')
     || k.startsWith('vanguard-notes-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(k);
 
+/** A value of the wrong shape would break every screen that reads it. Notes are plain text. */
+function checkShape(key: string, raw: string) {
+    if (key.startsWith('vanguard-notes-')) return;
+    const value = JSON.parse(raw);
+    const list = key.startsWith('vanguard-snapshots-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(key);
+    const ok = list ? Array.isArray(value) : !!value && typeof value === 'object' && !Array.isArray(value)
+        && (key !== 'vanguard-usage' || typeof value.features === 'object');
+    if (!ok) throw new Error(key);
+}
+
 function Import() {
     const [message, setMessage] = useState('');
     return (
@@ -92,8 +102,7 @@ function Import() {
                     try {
                         const data = JSON.parse(await input.files![0].text());
                         const entries = Object.entries(data).filter((x): x is [string, string] => isOwn(x[0]) && typeof x[1] === 'string');
-                        // Everything but notes is JSON; a broken value would break the screens that read it.
-                        entries.forEach(([k, v]) => { if (!k.startsWith('vanguard-notes-')) JSON.parse(v); });
+                        entries.forEach(([k, v]) => checkShape(k, v));
                         if (!entries.length) throw new Error('empty');
                         entries.forEach(([k, v]) => write(k, v));
                         setMessage(`Imported ${entries.length} ${entries.length === 1 ? 'item' : 'items'}.`);
@@ -148,7 +157,7 @@ export default function Settings() {
             <Section title="Steam account">
                 <Credentials steamId={steamId} steamKey={steamKey} onSaved={() => go('/')} />
                 <button className="btn" onClick={() => {
-                    localStorage.removeItem('vanguard-steam-key');
+                    ['vanguard-steam-key', 'vanguard-igdb-id', 'vanguard-igdb-secret'].forEach(k => localStorage.removeItem(k));
                     write('vanguard-steam-id', '');
                 }}>Sign out</button>
             </Section>

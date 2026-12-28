@@ -49,15 +49,20 @@ export async function steam(path: string, key: string, get: Fetcher = fetch): Pr
                 const body = await res.json().catch(() => null);
                 if (res.ok) return body;
                 // Steam answers 400/403 for private profiles and for games without achievements.
-                const privacy = body?.playerstats?.error === 'Profile is not public';
+                // Anything else (rate limit, bad key, outage) must not be read as "no achievements".
+                const reason = body?.playerstats?.error;
+                const privacy = reason === 'Profile is not public';
+                if (!privacy && reason !== 'Requested app has no stats') throw new SteamError(res.status);
                 return { playerstats: { success: false, achievements: [], ...(privacy && { error: 'Private Profile' }) } };
             };
+            let partial = false;
+            const extra = (url: string) => json(url).catch(() => { partial = true; return {}; });
             const [achievements, schema, globalStats] = await Promise.all([
                 player(),
-                json(`${WEB}/ISteamUserStats/GetSchemaForGame/v2/?key=${key}&appid=${appid}`).catch(() => ({})),
-                json(`${WEB}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=${appid}`).catch(() => ({})),
+                extra(`${WEB}/ISteamUserStats/GetSchemaForGame/v2/?key=${key}&appid=${appid}`),
+                extra(`${WEB}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=${appid}`),
             ]);
-            return { achievements, schema, globalStats };
+            return { achievements, schema, globalStats, partial };
         }
         default:
             throw new SteamError(404);

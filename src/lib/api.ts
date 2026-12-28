@@ -78,7 +78,8 @@ export function useLibrary() {
     });
 
     useEffect(() => {
-        if (!games.data?.length || games.isPlaceholderData) return;
+        // Only the co-op entry means Steam sent nothing: keep what was saved.
+        if (!games.data?.some(g => g.appid !== 480) || games.isPlaceholderData) return;
         write(libraryKey, games.data);
         const key = `vanguard-snapshots-${steamId}`;
         const list = readJson<Snapshot[]>(key, []);
@@ -103,7 +104,7 @@ export function useLibrary() {
 }
 
 export interface FullAchievement extends Achievement { icon?: string; icongray?: string; percent: number }
-export interface GameAchievements { list: FullAchievement[]; private: boolean }
+export interface GameAchievements { list: FullAchievement[]; private: boolean; partial?: boolean }
 
 export async function fetchAchievements(steamId: string, appid: number): Promise<GameAchievements> {
     const data = await steamGet(`achievements/${steamId}/${appid}`);
@@ -121,7 +122,7 @@ export async function fetchAchievements(steamId: string, appid: number): Promise
     }));
     // Locked first, easiest to hardest; unlocked at the bottom.
     list.sort((a, b) => a.achieved - b.achieved || b.percent - a.percent);
-    return { list, private: false };
+    return { list, private: false, partial: data.partial };
 }
 
 /** At most six games are asked about at once, so a first read does not flood Steam. */
@@ -155,7 +156,8 @@ const achievementQuery = (steamId: string, game: Game) => {
             const saved = await cacheGet<{ played: number; at: number; data: GameAchievements }>(key);
             if (saved && saved.played === played && Date.now() - saved.at < MONTH) return saved.data;
             const data = await queued(() => fetchAchievements(steamId, appid));
-            if (!data.private) await cacheSet(key, { played, at: Date.now(), data });
+            // Names or percentages that failed to load are asked for again next time.
+            if (!data.private && !(data.partial && data.list.length)) await cacheSet(key, { played, at: Date.now(), data });
             return data;
         },
         staleTime: Infinity,
@@ -254,7 +256,8 @@ export function useStoreSync(games: Game[]) {
         let stopped = false;
         const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
         (async () => {
-            for (const g of games) {
+            for (let i = 0; i < games.length; i++) {
+                const g = games[i];
                 if (stopped) return;
                 const key = `vanguard-meta-${g.appid}`;
                 if (localStorage.getItem(key)) continue;
@@ -267,7 +270,8 @@ export function useStoreSync(games: Game[]) {
                     write('vanguard-genres', [...known].sort());
                     await wait(1500);
                 } catch {
-                    await wait(60_000); // rate limited or offline; try the same list again later
+                    await wait(60_000); // rate limited or offline
+                    i--; // ask for the same game again
                 }
             }
         })();
