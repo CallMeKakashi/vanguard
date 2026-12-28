@@ -16,6 +16,9 @@ export default defineConfig({
     },
     base: './',
     server: {
+        port: 5180, // Tauri dev loads this port
+        strictPort: true,
+        watch: { ignored: ['**/src-tauri/**'] },
         proxy: {
             '/api': {
                 target: 'http://localhost:3001',
