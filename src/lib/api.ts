@@ -1,22 +1,36 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { useEffect } from 'react';
 import eldenRingCoop from '@/assets/elden-ring-coop.jpg';
 import { Achievement, Game, Profile } from '../types';
 import { cacheGet, cacheSet } from './cache';
 import { desktop } from './desktop';
 import { addPlayed, addSnapshot, parseReplay, Played, Replay, Snapshot } from './recap';
-import { steam } from './steam';
+import { steam, SteamError } from './steam';
 import { TimeToBeat, timeToBeat } from './igdb';
 import { readJson, useStored, write } from './store';
 
 const API = 'http://localhost:3001/api';
 
+/** A request to server.ts, which only the web version uses. */
+async function server(path: string, body?: unknown): Promise<any> {
+    const res = await fetch(`${API}/${path}`, body === undefined ? undefined
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new SteamError(res.status);
+    return res.json();
+}
+
 /** The desktop app asks Steam directly; the web version goes through server.ts. */
 export async function steamGet(path: string): Promise<any> {
-    if (!desktop) return (await axios.get(`${API}/${path}`)).data;
-    const { fetch } = await import('@tauri-apps/plugin-http');
-    return steam(path, localStorage.getItem('vanguard-steam-key') ?? '', fetch);
+    const key = localStorage.getItem('vanguard-steam-key') ?? '';
+    if (desktop) {
+        const { fetch } = await import('@tauri-apps/plugin-http');
+        return steam(path, key, fetch);
+    }
+    return server(path).catch(async error => {
+        if (error?.response?.status !== 401) throw error;
+        await server('config', { apiKey: key }); // a restarted server has forgotten the key
+        return server(path);
+    });
 }
 
 export const useCredentials = () => ({
@@ -27,6 +41,9 @@ export const useCredentials = () => ({
 /** Spacewar (480) is what co-op mods run under, so show it as Elden Ring co-op. */
 const dress = (g: Game): Game =>
     g.appid === 480 ? { ...g, name: 'ELDEN RING COOP', display_appid: 1245620, custom_header: eldenRingCoop } : g;
+
+// Lookups by Elden Ring's id keep the last match, so the co-op entry goes first and the real game wins.
+const coopFirst = (list: Game[]) => [...list].sort((a, b) => Number(b.appid === 480) - Number(a.appid === 480));
 
 /** Newer games keep their header image at an address only the store knows. */
 export function headerFallback(img: HTMLImageElement, appid: number) {
@@ -43,7 +60,7 @@ export function useLibrary() {
     // The server needs the key before any other request, so everything waits for this.
     const config = useQuery({
         queryKey: ['config', steamKey],
-        queryFn: async () => (desktop ? true : (await axios.post(`${API}/config`, { apiKey: steamKey })).data),
+        queryFn: async () => (desktop ? true : server('config', { apiKey: steamKey })),
         enabled: !!steamKey,
     });
     const ready = config.isSuccess && !!steamId;
@@ -61,7 +78,7 @@ export function useLibrary() {
             const list: Game[] = owned.response?.games || [];
             const lately = new Map<number, Game>((recent.response?.games || []).map((g: Game) => [g.appid, g]));
             if (!list.some(g => g.appid === 480)) list.push({ appid: 480, name: 'Spacewar', playtime_forever: 0 });
-            return list.map(g => {
+            return coopFirst(list).map(g => {
                 const r = lately.get(g.appid);
                 return dress({
                     ...g,
@@ -95,7 +112,8 @@ export function useLibrary() {
     }, [games.data, games.isPlaceholderData, libraryKey, steamId]);
 
     return {
-        games: games.data ?? [],
+        // The placeholder is dropped when a fetch fails, so the saved copy is read again.
+        games: games.data ?? (games.isError ? readJson<Game[]>(libraryKey, []) : []),
         profile: profile.data,
         loading: config.isLoading || games.isLoading,
         error: config.error || games.error,
@@ -152,7 +170,7 @@ const achievementQuery = (steamId: string, game: Game) => {
     return {
         queryKey: ['achievements', steamId, appid, played],
         queryFn: async () => {
-            const key = `achievements:${steamId}:${appid}`;
+            const key = `achievements:${steamId}:${game.appid}`;
             const saved = await cacheGet<{ played: number; at: number; data: GameAchievements }>(key);
             if (saved && saved.played === played && Date.now() - saved.at < MONTH) return saved.data;
             const data = await queued(() => fetchAchievements(steamId, appid));
@@ -228,7 +246,7 @@ export function useTimeToBeat(appid: number) {
             if (saved && Date.now() - saved.at < MONTH) return saved.data;
             const data = desktop
                 ? await timeToBeat(appid, id, secret, (await import('@tauri-apps/plugin-http')).fetch)
-                : (await axios.post(`${API}/ttb`, { appid, id, secret })).data as TimeToBeat | null;
+                : await server('ttb', { appid, id, secret }) as TimeToBeat | null;
             if (data) await cacheSet(key, { at: Date.now(), data });
             return data;
         },
@@ -251,7 +269,6 @@ export function useProgress(games: Game[]) {
 
 /** Genres, score and release date come from the store, which allows about one request every 1.5 seconds. */
 export function useStoreSync(games: Game[]) {
-    const version = useStored('vanguard-cache-version');
     useEffect(() => {
         let stopped = false;
         const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -276,7 +293,7 @@ export function useStoreSync(games: Game[]) {
             }
         })();
         return () => { stopped = true; };
-    }, [games.length, version]);
+    }, [games.length]);
 }
 
 export const hours = (minutes: number) =>

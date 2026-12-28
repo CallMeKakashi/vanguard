@@ -20,9 +20,13 @@ export default function Compare({ game }: { game: Game }) {
     if (friends.isError) return <p role="alert">Couldn't load friends. Your Steam friends list may be private.</p>;
     if (!friends.data?.length) return <p className="text-muted">Your Steam friends list is empty.</p>;
 
+    if (mine.isLoading) return <p role="status" className="text-muted">Loading your achievements…</p>;
+    if (mine.isError || mine.data?.private) return <p role="alert">Your achievements for this game couldn't be read, so there is nothing to compare.</p>;
+    if (!mine.data?.list.length) return <p className="text-muted">This game has no achievements to compare.</p>;
+
     const name = friends.data.find(f => f.steamid === friend)?.personaname;
     const have = new Set(theirs.data?.list.filter(a => a.achieved).map(a => a.apiname));
-    const all = mine.data?.list ?? [];
+    const all = mine.data.list;
     const column = (title: string, list: FullAchievement[]) => (
         <section className="min-w-0">
             <h2 className="mb-2 text-xl break-words">{title} ({list.length})</h2>

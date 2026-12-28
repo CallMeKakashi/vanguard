@@ -1,6 +1,6 @@
 [package]
 name = "shelf"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 license = "MIT"
 
@@ -11,6 +11,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-http = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
 
 [profile.release]
 lto = true

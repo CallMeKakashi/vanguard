@@ -62,6 +62,8 @@ npm run desktop:build
 
 Installers are written to `src-tauri/target/release/bundle/`.
 
+Released builds are not code-signed. On Windows, choose **More info**, then **Run anyway**. On macOS, if it says the app is damaged, run `xattr -cr /Applications/Shelf.app` once.
+
 The desktop app calls Steam directly, so it doesn't run the local web server.
 
 Coming from the Electron version: its saved data (notes, hidden games, sign-in) is not carried over.

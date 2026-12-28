@@ -147,7 +147,7 @@ test('game page: achievements, notes that persist', async () => {
     assert.match(await video.getAttribute('href'), /youtube\.com\/results/);
     await video.click();
     await page.getByLabel('Achievement note').fill('try the bow');
-    assert.equal(await stored('vanguard-notes-1001-Trophy 4'), 'try the bow');
+    assert.equal(await stored('vanguard-notes-1001-A4'), 'try the bow');
     await page.getByRole('link', { name: 'Game notes' }).click();
     await page.getByLabel('Game notes').fill('remember this');
     await page.reload();
@@ -327,6 +327,25 @@ test('import restores own data and refuses other files', async () => {
     assert.equal(await stored('vanguard-steam-key'), 'test-key');
     await page.getByLabel('Import a saved file').setInputFiles(file('nonsense'));
     await see("isn't a Shelf export");
+});
+
+test('a saved library still shows when Steam cannot be reached, and old notes are still found', async () => {
+    await open('#/game/1001?tab=achievements', { store: { 'vanguard-notes-1001-Trophy 0': 'from before' } });
+    await button('Guide and note for Trophy 0').click();
+    assert.equal(await page.getByLabel('Achievement note').inputValue(), 'from before');
+    await page.getByLabel('Achievement note').fill('edited');
+    assert.equal(await stored('vanguard-notes-1001-A0'), 'edited');
+    assert.equal(await stored('vanguard-notes-1001-Trophy 0'), null);
+    state.steamStatus = 500;
+    await page.reload();
+    await see('Showing the last loaded data');
+    await see('Hades');
+});
+
+test('owning Elden Ring, it keeps its own name beside the co-op entry', async () => {
+    state.games = [...games, { appid: 1245620, name: 'Real Elden Ring', playtime_forever: 9000, rtime_last_played: games[0].rtime_last_played }];
+    await open(`#/recap/${year}`);
+    await see('Real Elden Ring');
 });
 
 const SCREENS = ['#/', '#/goals', '#/settings', '#/game/1001?tab=compare', '#/library', '#/stats', `#/recap/${year}`, '#/game/1001', '#/game/1007?tab=notes'];
