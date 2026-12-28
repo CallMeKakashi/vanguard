@@ -195,6 +195,17 @@ test('achievement hunting: flags, rarity, filter and completions', async () => {
     assert.match(readFileSync(await (await download).path(), 'utf8'), /vanguard-flags-1001/);
 });
 
+test('new unlocks are celebrated once, and quests show on Home', async () => {
+    await open('', { store: { [`vanguard-unlocked-${STEAM_ID}`]: '1' } });
+    await see("This week's quests");
+    await see(/achievements unlocked!/);
+    await button('Dismiss').click();
+    await page.reload();
+    await see("This week's quests");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.getByText(/achievements unlocked!/).count(), 0);
+});
+
 test('game page: private, no achievements, unknown game', async () => {
     await open('#/game/1002');
     await see('Your achievements are private');

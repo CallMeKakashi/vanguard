@@ -113,7 +113,7 @@ export default function Library({ games }: { games: Game[] }) {
             )}
             <Shelves groups={[...groups]} card={g => {
                 const p = progress.get(g.appid);
-                return <GameCard key={g.appid} game={g}
+                return <GameCard key={g.appid} game={g} progress={p}
                     meta={`${g.playtime_forever ? hours(g.playtime_forever) : 'Not played'}${completed(g) ? ', completed' : p ? `, ${p.done} of ${p.total}` : ''}`} />;
             }} />
         </div>

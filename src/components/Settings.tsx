@@ -4,6 +4,7 @@ import { useCredentials } from '../lib/api';
 import { cacheClear } from '../lib/cache';
 import { desktop, openExternal, saveFile } from '../lib/desktop';
 import { go } from '../lib/route';
+import { SOUND_KEY } from '../lib/sfx';
 import { useStored, write } from '../lib/store';
 import { FEATURES, Feature, readUsage, resetUsage, track } from '../lib/usage';
 import Credentials from './Auth';
@@ -137,6 +138,7 @@ function Igdb() {
 export default function Settings() {
     const { steamId, steamKey } = useCredentials();
     const theme = useStored('vanguard-theme');
+    const sound = useStored(SOUND_KEY) !== 'off';
     const [confirmReset, setConfirmReset] = useState(false);
 
     return (
@@ -148,6 +150,9 @@ export default function Settings() {
                         onChange={e => { track('settings.theme'); write('vanguard-theme', e.target.value); }}>
                         <option value="system">Match system</option><option value="dark">Dark</option><option value="light">Light</option>
                     </select>
+                </label>
+                <label className="flex min-h-10 items-center justify-between gap-3">Sound effects
+                    <input type="checkbox" checked={sound} onChange={e => write(SOUND_KEY, e.target.checked ? 'on' : 'off')} />
                 </label>
             </Section>
             <Section title="Steam account">

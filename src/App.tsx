@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Home as HomeIcon, Target, Library as LibraryIcon, RefreshCw, Search as SearchIcon, Settings as SettingsIcon, Users } from 'lucide-react';
+import { BarChart3, Home as HomeIcon, Target, Library as LibraryIcon, RefreshCw, Search as SearchIcon, Settings as SettingsIcon, Users, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Credentials from './components/Auth';
 import Friends from './components/Friends';
@@ -7,6 +7,7 @@ import GamePage from './components/GamePage';
 import Goals from './components/Goals';
 import Home from './components/Home';
 import Library from './components/Library';
+import { LevelBadge } from './components/Player';
 import Recap from './components/Recap';
 import Search from './components/Search';
 import Settings from './components/Settings';
@@ -14,6 +15,7 @@ import Stats from './components/Stats';
 import { Notice } from './components/ui';
 import { useCredentials, useLibrary, useProgress, useStoreSync } from './lib/api';
 import { go, useRoute } from './lib/route';
+import { listenForClicks, SOUND_KEY } from './lib/sfx';
 import { useHidden, useStored, write } from './lib/store';
 import { track } from './lib/usage';
 import { Game } from './types';
@@ -42,7 +44,7 @@ function Places({ page, className }: { page: string; className: string }) {
         <nav aria-label="Main" className={className}>
             {PLACES.map(p => (
                 <a key={p.page} href={p.href} aria-current={page === p.page ? 'page' : undefined}
-                    className={`btn btn-quiet ${page === p.page ? 'font-bold underline decoration-mark decoration-2 underline-offset-8' : ''}`}>
+                    className={`btn btn-quiet sm:max-md:px-2 ${page === p.page ? 'font-bold underline decoration-mark decoration-2 underline-offset-8' : ''}`}>
                     <p.icon size={18} aria-hidden className="sm:max-md:hidden" />{p.label}
                 </a>
             ))}
@@ -94,6 +96,8 @@ function Signed() {
     const { steamId } = useCredentials();
     const synced = useStored(`vanguard-synced-${steamId}`);
     useStoreSync(games);
+    const muted = useStored(SOUND_KEY) === 'off';
+    useEffect(listenForClicks, []);
     const [dialog, setDialog] = useState<'friends' | 'search'>();
 
     const open = (name: 'friends' | 'search') => {
@@ -143,9 +147,12 @@ function Signed() {
                 onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
             <header className="sticky top-0 z-20 border-b border-line bg-panel">
                 <div className="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:px-4">
-                    <a href="#/" className="mr-2 font-bold">Shelf</a>
+                    <a href="#/" className="mr-2 font-display text-xl font-bold text-mark">Shelf</a>
                     <Places page={page === 'recap' ? 'stats' : page} className="hidden gap-1 sm:flex" />
                     <div className="ml-auto flex items-center gap-1">
+                        {synced && games.length > 0 && <LevelBadge games={games} />}
+                        <button className="btn btn-quiet max-md:hidden" aria-label="Sound effects" aria-pressed={!muted} title={muted ? 'Sound effects off' : 'Sound effects on'}
+                            onClick={() => write(SOUND_KEY, muted ? 'on' : 'off')}>{muted ? <VolumeX size={18} aria-hidden /> : <Volume2 size={18} aria-hidden />}</button>
                         <button className="btn btn-quiet" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" onClick={() => open('search')}><SearchIcon size={18} aria-hidden /></button>
                         <button className="btn btn-quiet" aria-label="Refresh data" title="Refresh data" onClick={() => client.invalidateQueries()}><RefreshCw size={18} aria-hidden /></button>
                         <button className="btn btn-quiet" aria-label="Friends" title="Friends" onClick={() => open('friends')}><Users size={18} aria-hidden /></button>
@@ -157,7 +164,7 @@ function Signed() {
             </header>
             <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-6 pb-28 outline-none sm:pb-10">
                 {error && games.length > 0 && <p role="alert" className="card mb-4 p-3">Can't reach Steam. Showing the last loaded data.</p>}
-                {content}
+                <div key={`${page}-${id}`} className="enter">{content}</div>
             </main>
             <Places page={page === 'recap' ? 'stats' : page} className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-line bg-panel p-2 sm:hidden" />
             <HiddenUndo />

@@ -43,14 +43,14 @@ function Achievement({ game, a, flags, open, toggle }: { game: Game; a: FullAchi
     };
 
     return (
-        <div className="card p-3">
+        <div className="card p-3" data-rarity={rarity(a.percent) || undefined}>
             <div className="flex items-start gap-3">
                 <AchievementIcon src={a.achieved ? a.icon : a.icongray} />
                 <div className="min-w-0 flex-1">
                     <h3 className="break-words">{name}</h3>
                     <p className="text-muted">{a.description || 'Hidden achievement'}</p>
                     <p className="text-[13px] text-muted tabular-nums">
-                        {a.achieved ? <><Trophy size={13} className="mr-1 inline" aria-hidden />Unlocked</> : 'Locked'} · {a.percent.toFixed(1)}% of players{a.percent > 0 && ` · ${rarity(a.percent)}`}
+                        {a.achieved ? <><Trophy size={13} className="mr-1 inline" aria-hidden />Unlocked</> : 'Locked'} · {a.percent.toFixed(1)}% of players{a.percent > 0 && <> · <span className="rar">{rarity(a.percent)}</span></>}
                         {flag && <> · <strong>{FLAGS[flag]}</strong></>}
                     </p>
                 </div>
@@ -149,7 +149,7 @@ export default function GamePage({ game }: { game: Game }) {
                     <p className="text-muted tabular-nums">{game.playtime_forever ? `${hours(game.playtime_forever)} played` : 'Not played yet'}</p>
                     <Beat game={game} />
                     <div className="flex flex-wrap gap-2">
-                        <button className="btn btn-play" onClick={() => launch(game)}><Play size={18} aria-hidden />Play</button>
+                        <button className="btn btn-play" data-sound="play" onClick={() => launch(game)}><Play size={18} aria-hidden />Play</button>
                         <button className="btn" onClick={() => {
                             setHidden(game.appid, !isHidden);
                             if (!isHidden) { track('game.hide'); window.dispatchEvent(new CustomEvent('vanguard:hidden', { detail: game })); }
