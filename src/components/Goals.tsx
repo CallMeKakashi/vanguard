@@ -4,6 +4,8 @@ import { completions, findGoals, Flags, flagsKey, Found } from '../lib/goals';
 import { readJson, useHidden } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
+import { rarity } from '../lib/goals';
+import { Trophies } from './Player';
 import { AchievementIcon, GameCard, grid } from './ui';
 
 export default function Goals({ games }: { games: Game[] }) {
@@ -27,14 +29,14 @@ export default function Goals({ games }: { games: Game[] }) {
                     {items.map(({ appid, achievement: a }) => {
                         const game = byDisplay.get(appid)!;
                         return (
-                            <li key={`${appid}-${a.apiname}`} className="flex items-start gap-3 py-3">
+                            <li key={`${appid}-${a.apiname}`} className="flex items-start gap-3 py-3" data-rarity={rarity(a.percent) || undefined}>
                                 <AchievementIcon src={a[icon]} />
                                 <div className="min-w-0 flex-1">
                                     <p className="font-bold break-words">{a.name}</p>
                                     {a.description && <p className="text-muted">{a.description}</p>}
                                     <a className="text-muted underline break-words" href={`#/game/${game.appid}`}>{game.name}</a>
                                 </div>
-                                <p className="shrink-0 text-right tabular-nums"><strong>{a.percent.toFixed(1)}%</strong><span className="block text-[13px] text-muted">of players</span></p>
+                                <p className="shrink-0 text-right tabular-nums"><strong>{a.percent.toFixed(1)}%</strong><span className="block text-[13px] text-muted">of players</span><span className="rar block text-[13px]">{rarity(a.percent)}</span></p>
                             </li>
                         );
                     })}
@@ -66,7 +68,7 @@ export default function Goals({ games }: { games: Game[] }) {
             <section aria-labelledby="almost">
                 <h2 id="almost" className="mb-3 text-xl">A few to go</h2>
                 {goals.almost.length ? (
-                    <ul className={grid}>
+                    <ul className={`deal ${grid}`}>
                         {goals.almost.slice(0, 8).map(g => <GameCard key={g.appid} game={byDisplay.get(g.appid)!} meta={`${g.left} to go`} />)}
                     </ul>
                 ) : <p className="text-muted">No started game has five or fewer achievements left.</p>}
@@ -75,6 +77,7 @@ export default function Goals({ games }: { games: Game[] }) {
                 {list('easiest', 'Easiest next', goals.easiest, 'icongray', 'Nothing left to unlock in the games you have played.')}
                 {list('cabinet', 'Your rarest, all time', goals.rarest, 'icon', 'No achievements unlocked yet.')}
             </div>
+            <Trophies games={games} />
         </div>
     );
 }

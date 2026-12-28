@@ -6,6 +6,7 @@ import { go } from '../lib/route';
 import { useHidden } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
+import { Quests, XpBar } from './Player';
 import { GameCard, launch } from './ui';
 
 type Reason = 'recent' | 'nearly' | 'never';
@@ -64,8 +65,8 @@ export default function Home({ games }: { games: Game[] }) {
                 <a className="underline" href={key === 'recent' ? '#/library?sort=recent' : '#/library'} aria-label={`See all in Library, from ${title}`}>See all</a>
             </div>
             {rows[key].length ? (
-                <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
-                    {rows[key].slice(0, 4).map(g => <GameCard key={g.appid} game={g} meta={meta(g)} />)}
+                <ul className="deal grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+                    {rows[key].slice(0, 4).map(g => <GameCard key={g.appid} game={g} meta={meta(g)} progress={progress.get(g.appid)} />)}
                 </ul>
             ) : <p className="text-muted">{empty}</p>}
         </section>
@@ -81,7 +82,7 @@ export default function Home({ games }: { games: Game[] }) {
                 </p>
             )}
             {pick ? (
-                <section aria-label="Suggested game" className="card grid overflow-hidden md:grid-cols-[3fr_2fr]">
+                <section key={pick.game.appid} aria-label="Suggested game" className="roll card grid overflow-hidden md:grid-cols-[3fr_2fr]">
                     <img key={pick.game.appid} src={art(pick.game, 'library_hero')} alt="" className="art h-48 md:h-full md:max-h-80"
                         onError={e => {
                             const img = e.currentTarget;
@@ -89,15 +90,16 @@ export default function Home({ games }: { games: Game[] }) {
                             else headerFallback(img, pick.game.display_appid || pick.game.appid);
                         }} />
                     <div className="flex flex-col justify-center gap-3 p-6">
-                        <p className="text-muted">{REASONS[pick.reason]}</p>
+                        <p className="font-bold text-mark">Your quest · {REASONS[pick.reason]}</p>
                         <h2 className="text-[28px] break-words md:text-[40px]" aria-live="polite">{pick.game.name}</h2>
                         <p className="text-muted tabular-nums">
                             {pick.game.playtime_forever ? `${hours(pick.game.playtime_forever)} played` : 'Not played yet'}
                             {done ? `, ${done.done} of ${done.total} achievements` : ''}
                         </p>
+                        {done && <XpBar value={done.done} max={done.total} />}
                         <div className="flex flex-wrap gap-2">
-                            <button className="btn btn-play" onClick={() => launch(pick.game)}><Play size={18} aria-hidden />Play</button>
-                            <button className="btn" onClick={another}>Suggest another</button>
+                            <button className="btn btn-play" data-sound="play" onClick={() => launch(pick.game)}><Play size={18} aria-hidden />Play</button>
+                            <button className="btn" data-sound="reroll" onClick={another}>Suggest another</button>
                             <button className="btn btn-quiet" onClick={() => go(`/game/${pick.game.appid}`)}>View details</button>
                         </div>
                     </div>
@@ -109,13 +111,14 @@ export default function Home({ games }: { games: Game[] }) {
                     <a className="btn" href="#/library">Open library</a>
                 </section>
             )}
+            <Quests games={games} />
             {pinned.length > 0 && (
                 <section aria-labelledby="row-pinned">
                     <h2 id="row-pinned" className="mb-3 text-xl">Pinned</h2>
-                    <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+                    <ul className="deal grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
                         {pinned.map(g => {
                             const p = progress.get(g.appid);
-                            return <GameCard key={g.appid} game={g} meta={p ? `${p.done} of ${p.total} achievements` : hours(g.playtime_forever)} />;
+                            return <GameCard key={g.appid} game={g} progress={p} meta={p ? `${p.done} of ${p.total} achievements` : hours(g.playtime_forever)} />;
                         })}
                     </ul>
                 </section>

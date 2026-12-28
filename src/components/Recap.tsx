@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect } from 'react';
 import { art, displayId, headerFallback, hours, useCredentials, useManyAchievements, useReplay } from '../lib/api';
 import { saveRecapImage } from '../lib/card';
+import { rarity } from '../lib/goals';
 import { computeRecap, Played, Snapshot, summarizeYear } from '../lib/recap';
 import { go } from '../lib/route';
 import { readJson, useStored } from '../lib/store';
@@ -190,13 +191,13 @@ export default function Recap({ games, year }: { games: Game[]; year: number }) 
                             <h2 id="rarest" className="text-xl">Your rarest unlocks</h2>
                             <ol className="divide-y divide-line">
                                 {summary.rarest.map(r => (
-                                    <li key={`${r.appid}-${r.achievement.apiname}`} className="flex items-center gap-4 py-3">
+                                    <li key={`${r.appid}-${r.achievement.apiname}`} className="flex items-center gap-4 py-3" data-rarity={rarity(r.achievement.percent) || undefined}>
                                         <AchievementIcon src={r.achievement.icon} />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-bold break-words">{r.achievement.name}</p>
                                             <a className="text-muted underline break-words" href={`#/game/${byId.get(r.appid)?.appid ?? r.appid}`}>{nameOf(r.appid)}</a>
                                         </div>
-                                        <p className="shrink-0 text-right tabular-nums"><strong className="text-xl">{r.achievement.percent.toFixed(1)}%</strong><span className="block text-[13px] text-muted">of players</span></p>
+                                        <p className="shrink-0 text-right tabular-nums"><strong className="text-xl">{r.achievement.percent.toFixed(1)}%</strong><span className="block text-[13px] text-muted">of players</span><span className="rar block text-[13px]">{rarity(r.achievement.percent)}</span></p>
                                     </li>
                                 ))}
                             </ol>

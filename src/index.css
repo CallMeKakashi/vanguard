@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 :root {
-    --bg: #15171a; --panel: #1e2126; --text: #f2f3f5; --muted: #b4bac4;
-    --edge: #6b7280; --mark: #ffb000; --line: #2e333a; --art-edge: rgb(255 255 255 / 0.1);
+    --bg: #141a2b; --panel: #202a44; --text: #f4efe0; --muted: #b9c2da;
+    --edge: #7f8fc0; --mark: #f2b63c; --line: #3b4973;
+    --common: #b9c2da; --uncommon: #6fd58a; --rare: #6fb6ff; --very-rare: #d69bff; --art-edge: rgb(255 255 255 / 0.1);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color-scheme: dark;
 }
 :root.light {
-    --bg: #f4f5f7; --panel: #ffffff; --text: #16181b; --muted: #4a515c;
-    --edge: #767e8b; --mark: #8a5a00; --line: #dfe2e7; --art-edge: rgb(0 0 0 / 0.1);
+    --bg: #eef0f7; --panel: #ffffff; --text: #161c30; --muted: #454f6e;
+    --edge: #6a76a0; --mark: #7a5200; --line: #c3cae0;
+    --common: #4a5170; --uncommon: #1d6b34; --rare: #11579e; --very-rare: #6d2a9e; --art-edge: rgb(0 0 0 / 0.1);
     color-scheme: light;
 }
 
@@ -20,36 +22,60 @@
     --color-edge: var(--edge);
     --color-mark: var(--mark);
     --color-line: var(--line);
-    --color-play: #ffb000;
-    --color-on-play: #15171a;
+    --color-play: #f2b63c;
+    --color-on-play: #1d1504;
     --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+    --font-display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
 
 @layer base {
     body { background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
-    h1, h2, h3 { line-height: 1.2; text-wrap: balance; font-weight: 700; }
+    h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; font-weight: 700; }
+    h1 { color: var(--mark); }
     :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
     html { scroll-padding-block: 5rem; }
 }
 
 @layer components {
-    .btn { display: inline-flex; min-height: 40px; min-width: 40px; align-items: center; justify-content: center; gap: .5rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: 8px; transition: transform 120ms var(--ease-out); cursor: pointer; }
+    .btn { display: inline-flex; min-height: 40px; min-width: 40px; align-items: center; justify-content: center; gap: .5rem; padding: 0 1rem; border: 2px solid var(--edge); border-radius: 6px; font-weight: 700; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2); transition: transform 120ms var(--ease-out); cursor: pointer; }
     .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn:disabled { opacity: .5; cursor: default; }
-    .btn-play { background: #ffb000; border-color: #ffb000; color: #15171a; font-weight: 700; }
-    .btn-quiet { border-color: transparent; }
+    .btn-play { background: #f2b63c; border-color: #ffd67a; color: #1d1504; }
+    .btn-quiet { border-color: transparent; box-shadow: none; }
     .field { min-height: 40px; width: 100%; padding: 0 .75rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 1rem; }
     textarea.field { padding-block: .5rem; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-    .meter { display: block; width: 100%; height: .5rem; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
+    .card { background: var(--panel); border: 2px solid var(--line); border-radius: 8px; box-shadow: 0 3px 0 rgb(0 0 0 / .25); }
+    .card[data-rarity="Common"] { border-color: var(--common); }
+    .card[data-rarity="Uncommon"] { border-color: var(--uncommon); }
+    .card[data-rarity="Rare"] { border-color: var(--rare); }
+    .card[data-rarity="Very rare"] { border-color: var(--very-rare); }
+    [data-rarity] .rar { font-weight: 700; }
+    [data-rarity="Common"] .rar { color: var(--common); }
+    [data-rarity="Uncommon"] .rar { color: var(--uncommon); }
+    [data-rarity="Rare"] .rar { color: var(--rare); }
+    [data-rarity="Very rare"] .rar { color: var(--very-rare); }
+
+    /* A segmented experience bar. It moves only when the figure changes. */
+    .xp { display: block; height: .625rem; overflow: hidden; border: 1px solid var(--edge); border-radius: 3px; background: var(--bg); }
+    .xp > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--mark) 0 10px, transparent 10px 12px); transition: clip-path 600ms var(--ease-out); }
+    .level { display: inline-flex; min-height: 40px; align-items: center; gap: .5rem; padding: 0 .5rem; white-space: nowrap; color: var(--mark); font-variant-numeric: tabular-nums; }
+    .levelup { border-color: var(--mark); }
+    .badge { padding: .75rem 1rem; border: 2px dashed var(--line); border-radius: 8px; }
+    .badge[data-earned] { border-style: solid; border-color: var(--mark); background: var(--panel); }
+    .stamp { position: absolute; top: .5rem; right: .5rem; padding: 0 .5rem; border: 2px solid #ffd67a; border-radius: 4px; background: #f2b63c; color: #1d1504; font-size: 13px; font-weight: 700; }
+    @media (hover: hover) and (pointer: fine) {
+        .lift { transition: transform 150ms var(--ease-out), border-color 150ms ease; }
+        .lift:hover { transform: translateY(-3px); border-color: var(--mark); }
+    }
+    .meter { display: block; width: 100%; height: .625rem; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
     .meter::-webkit-progress-bar { background: var(--line); }
-    .meter::-webkit-progress-value { background: var(--edge); }
-    .meter::-moz-progress-bar { background: var(--edge); }
+    .meter::-webkit-progress-value { background: var(--mark); }
+    .meter::-moz-progress-bar { background: var(--mark); }
     .art { width: 100%; object-fit: cover; outline: 1px solid var(--art-edge); outline-offset: -1px; background: var(--line); }
     @media (hover: hover) and (pointer: fine) { .btn:not(.btn-play):not(:disabled):hover { background: var(--line); } }
     @media (pointer: coarse) { .btn { min-height: 44px; min-width: 44px; } }
 
-    dialog.sheet { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(40rem, calc(100dvh - 2rem)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+    dialog.sheet { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(40rem, calc(100dvh - 2rem)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border: 2px solid var(--line); border-radius: 8px; padding: 1.25rem; }
     dialog.sheet::backdrop { background: rgb(0 0 0 / .6); }
     /* Enter 200ms, leave 150ms. Search is opened from the keyboard, so it has no fade. */
     dialog.sheet.fade, dialog.sheet.fade::backdrop { opacity: 0; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), overlay 150ms allow-discrete, display 150ms allow-discrete; }
@@ -64,7 +90,39 @@
     .press:active { transform: scale(0.98); }
 }
 
+/* All of the movement lives here, so asking the system for less motion turns it off. */
+@media (prefers-reduced-motion: no-preference) {
+    .enter { animation: rise 280ms var(--ease-out) backwards; }
+    .roll { animation: roll 320ms var(--ease-out) backwards; }
+    .deal > * { animation: deal 360ms var(--ease-out) backwards; }
+    .deal > :nth-child(2) { animation-delay: 60ms; }
+    .deal > :nth-child(3) { animation-delay: 120ms; }
+    .deal > :nth-child(4) { animation-delay: 180ms; }
+    .deal > :nth-child(n + 5) { animation-delay: 230ms; }
+    .xp > span { animation: fill 900ms var(--ease-out) backwards; }
+    .btn-play { position: relative; overflow: hidden; }
+    .btn-play::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .65) 50%, transparent 65%); transform: translateX(-100%); animation: shine 3.5s var(--ease-out) 2; }
+    .lift .art { transition: filter 200ms ease; }
+    .stamp { animation: stamp 400ms var(--ease-out) 300ms backwards; }
+    .badge[data-earned] { box-shadow: 0 0 0 0 var(--mark); animation: deal 360ms var(--ease-out) backwards, glow 1.2s ease-out 500ms; }
+    .confetti { position: absolute; top: 50%; left: 50%; pointer-events: none; }
+    .confetti i { position: absolute; width: 8px; height: 12px; background: var(--mark); opacity: 0; transform: rotate(calc(var(--i) * 15deg)); animation: burst 900ms var(--ease-out) forwards; }
+    .confetti i:nth-child(3n) { background: var(--rare); }
+    .confetti i:nth-child(3n + 1) { background: var(--very-rare); }
+}
+@media (hover: hover) and (pointer: fine) { .lift:hover .art { filter: brightness(1.15) saturate(1.2); } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes roll { from { opacity: .3; transform: scale(.97) rotate(-.6deg); } }
+@keyframes deal { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@keyframes fill { from { clip-path: inset(0 100% 0 0); } }
+@keyframes shine { 0% { transform: translateX(-100%); } 35%, 100% { transform: translateX(100%); } }
+@keyframes stamp { from { opacity: 0; transform: scale(1.8) rotate(-12deg); } }
+@keyframes glow { from { box-shadow: 0 0 0 0 var(--mark); } 50% { box-shadow: 0 0 18px 2px var(--mark); } to { box-shadow: 0 0 0 0 transparent; } }
+@keyframes burst { from { opacity: 1; } to { opacity: 0; transform: rotate(calc(var(--i) * 15deg)) translateY(-150px) rotate(240deg); } }
+
 @media (prefers-reduced-motion: reduce) {
-    .btn:active:not(:disabled), .press:active { transform: none; }
+    .btn:active:not(:disabled), .press:active, .lift:hover { transform: none; }
+    .xp > span { transition: none; }
     dialog.sheet.fade, .toast, .toast[data-closed] { transition-property: opacity, visibility; transform: none; }
 }
