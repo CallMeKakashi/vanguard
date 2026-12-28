@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { hours, useProgress } from '../lib/api';
 import { go, useRoute } from '../lib/route';
 import { readJson, useHidden, useStored } from '../lib/store';
@@ -10,7 +11,6 @@ const FILTERS = { all: 'All', completed: 'Completed', hidden: 'Hidden' };
 const SORTS = { playtime: 'Most played', name: 'Name', recent: 'Recently played', metacritic: 'Metacritic score', release: 'Release date' };
 const GROUPS = { none: 'No grouping', status: 'Progress' };
 const PROGRESS = ['Completed', 'Over 10 hours', 'Over 1 hour', 'Barely started'];
-const PAGE = 60;
 
 interface Meta { genres?: { description: string }[]; metacritic?: { score: number }; release_date?: { date?: string } }
 const metaOf = (appid: number) => readJson<Meta>(`vanguard-meta-${appid}`, {});
@@ -24,7 +24,6 @@ export default function Library({ games }: { games: Game[] }) {
     const [genres, setGenres] = useState<string[]>([]);
     const known: string[] = JSON.parse(useStored('vanguard-genres') ?? '[]');
     const unread = games.filter(g => !localStorage.getItem(`vanguard-meta-${g.appid}`)).length;
-    const [limit, setLimit] = useState(PAGE);
 
     useEffect(() => { track('library.open'); }, []);
 
@@ -35,7 +34,6 @@ export default function Library({ games }: { games: Game[] }) {
     const set = (key: string, value: string) => {
         const next = new URLSearchParams(query);
         next.set(key, value);
-        setLimit(PAGE);
         go(`/library?${next}`);
     };
 
@@ -61,7 +59,7 @@ export default function Library({ games }: { games: Game[] }) {
 
     const groups = new Map<string, Game[]>();
     const sorted = group !== 'status' ? list : [...list].sort((a, b) => PROGRESS.indexOf(status(a)) - PROGRESS.indexOf(status(b)));
-    sorted.slice(0, limit).forEach(g => {
+    sorted.forEach(g => {
         const key = group === 'status' ? status(g) : '';
         groups.set(key, [...(groups.get(key) ?? []), g]);
     });
@@ -81,7 +79,7 @@ export default function Library({ games }: { games: Game[] }) {
                 <label className="min-w-0 flex-1 basis-60">
                     <span className="sr-only">Search your games</span>
                     <input type="search" className="field" placeholder="Hades" value={search}
-                        onFocus={() => track('library.search')} onChange={e => { setSearch(e.target.value); setLimit(PAGE); }} />
+                        onFocus={() => track('library.search')} onChange={e => setSearch(e.target.value)} />
                 </label>
                 {select('Sort', 'sort', sort, SORTS)}
                 {select('Group', 'group', group, GROUPS)}
@@ -114,19 +112,60 @@ export default function Library({ games }: { games: Game[] }) {
                     <button className="btn mt-3" onClick={() => { setSearch(''); setGenres([]); go('/library'); }}>Clear filters</button>
                 </div>
             )}
-            {[...groups].map(([name, items]) => (
-                <section key={name} aria-label={name || 'Games'}>
-                    {name && <h2 className="mb-3 text-xl">{name}</h2>}
-                    <ul className={grid}>
-                        {items.map(g => {
-                            const p = progress.get(g.appid);
-                            return <GameCard key={g.appid} game={g}
-                                meta={`${g.playtime_forever ? hours(g.playtime_forever) : 'Not played'}${completed(g) ? ', completed' : p ? `, ${p.done} of ${p.total}` : ''}`} />;
-                        })}
-                    </ul>
-                </section>
-            ))}
-            {list.length > limit && <button className="btn" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
+            <Shelves groups={[...groups]} card={g => {
+                const p = progress.get(g.appid);
+                return <GameCard key={g.appid} game={g}
+                    meta={`${g.playtime_forever ? hours(g.playtime_forever) : 'Not played'}${completed(g) ? ', completed' : p ? `, ${p.done} of ${p.total}` : ''}`} />;
+            }} />
+        </div>
+    );
+}
+
+// Only the rows near the viewport are in the page, so a library of thousands scrolls like one of sixty.
+function Shelves({ groups, card }: { groups: [string, Game[]][]; card: (g: Game) => ReactNode }) {
+    const box = useRef<HTMLDivElement>(null);
+    const [{ width, top }, setBox] = useState({ width: 0, top: 0 });
+    // The body also changes height when something above the list does, such as Genres opening.
+    useLayoutEffect(() => {
+        const measure = () => {
+            const width = box.current!.clientWidth, top = Math.round(box.current!.getBoundingClientRect().top + scrollY);
+            setBox(old => old.width === width && old.top === top ? old : { width, top });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(document.body);
+        return () => observer.disconnect();
+    }, []);
+
+    // Matches the columns of `grid`: at least 13rem each, 1rem apart.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const columns = Math.max(1, Math.floor((width + rem) / (14 * rem)));
+    const rows = groups.flatMap(([name, games]) => [
+        ...(name ? [{ key: name, name, games: null }] : []),
+        ...Array.from({ length: Math.ceil(games.length / columns) }, (_, i) => {
+            const row = games.slice(i * columns, (i + 1) * columns);
+            return { key: `${name}-${row[0].appid}`, name, games: row };
+        }),
+    ]);
+    const virtual = useWindowVirtualizer({
+        count: rows.length, scrollMargin: top, overscan: 3,
+        estimateSize: i => rows[i].games ? 260 : 44, getItemKey: i => rows[i].key,
+    });
+
+    return (
+        <div ref={box} className="relative" style={{ height: virtual.getTotalSize() }}>
+            {virtual.getVirtualItems().map(({ index, key, start }) => {
+                const { name, games } = rows[index];
+                return (
+                    // `top`, not `transform`: a transform would trap each card menu under the next row.
+                    <div key={key} data-index={index} ref={virtual.measureElement}
+                        className="absolute inset-x-0" style={{ top: start - top }}>
+                        {games
+                            ? <ul className={`${grid} pb-4`} aria-label={name || 'Games'}>{games.map(card)}</ul>
+                            : <h2 className="pb-3 text-xl">{name}</h2>}
+                    </div>
+                );
+            })}
         </div>
     );
 }

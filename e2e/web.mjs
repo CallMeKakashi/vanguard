@@ -103,9 +103,16 @@ test('Home suggests, lists sections, and hides with undo', async () => {
 test('Library searches, sorts, filters, groups, pages and reads genres', async () => {
     await open('#/library');
     await see(`${games.length + 1} games`); // the co-op entry is added
-    assert.equal(await cards().count(), 60);
-    await button('Show more').click();
-    assert.equal(await cards().count(), games.length + 1);
+    // Only the rows near the viewport are rendered; scrolling moves them.
+    await cards().first().waitFor();
+    const top = (await cards().first().innerText()).split('\n')[0];
+    assert.ok(await cards().count() < games.length);
+    const first = () => document.querySelector('main li.card').innerText.split('\n')[0];
+    await page.mouse.wheel(0, 100000);
+    await page.waitForFunction(`(${first})() !== ${JSON.stringify(top)}`);
+    assert.ok(await cards().count() < games.length);
+    await page.mouse.wheel(0, -100000);
+    await page.waitForFunction(`(${first})() === ${JSON.stringify(top)}`);
     const names = () => page.locator('main li.card a span:first-of-type').allInnerTexts();
     assert.equal((await names())[0], 'ELDEN RING');
     for (const sort of ['name', 'recent', 'metacritic', 'release', 'playtime']) await page.getByLabel('Sort').selectOption(sort);
@@ -113,7 +120,7 @@ test('Library searches, sorts, filters, groups, pages and reads genres', async (
     assert.equal((await names())[0], 'A game with a deliberately very long title to check that wrapping works everywhere it appears');
     await page.getByLabel('Group').selectOption('status');
     await page.getByRole('heading', { name: 'Completed', exact: true }).waitFor();
-    assert.equal(await page.locator('main section h2').first().innerText(), 'Completed');
+    assert.equal(await page.locator('main h2').first().innerText(), 'Completed');
     await button('Completed', { exact: true }).click();
     await see('1 game', { exact: true });
     await button('Hidden', { exact: true }).click();
