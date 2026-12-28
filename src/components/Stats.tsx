@@ -1,48 +1,63 @@
-import { motion } from 'framer-motion';
-import { ChevronRight, Trophy } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { useEffect } from 'react';
+import { hours } from '../lib/api';
+import { track } from '../lib/usage';
 import { Game } from '../types';
-import Skeleton from './ui/Skeleton';
 
-const AchievementsList = lazy(() => import('./AchievementsList'));
-
-interface StatsProps {
-    vault: any;
-    steamId: string;
+export function Bars({ rows }: { rows: { label: string; href?: string; value: number; text: string }[] }) {
+    const max = Math.max(1, ...rows.map(r => r.value));
+    return (
+        <ul className="space-y-3">
+            {rows.map(r => (
+                <li key={r.label}>
+                    <div className="flex justify-between gap-4">
+                        {r.href ? <a className="min-w-0 break-words underline" href={r.href}>{r.label}</a> : <span>{r.label}</span>}
+                        <span className="shrink-0 text-muted tabular-nums">{r.text}</span>
+                    </div>
+                    <div className="mt-1 h-2 rounded bg-line" aria-hidden><div className="h-2 rounded bg-edge" style={{ width: `${(r.value / max) * 100}%` }} /></div>
+                </li>
+            ))}
+        </ul>
+    );
 }
 
-export default function Stats({ vault, steamId }: StatsProps) {
+const Figure = ({ label, value }: { label: string; value: string | number }) => (
+    <div className="card p-4"><dt className="text-muted">{label}</dt><dd className="text-[28px] font-bold break-words tabular-nums">{value}</dd></div>
+);
+
+export default function Stats({ games }: { games: Game[] }) {
+    useEffect(() => { track('stats.open'); }, []);
+    const total = games.reduce((sum, g) => sum + g.playtime_forever, 0);
+    const top = [...games].sort((a, b) => b.playtime_forever - a.playtime_forever).slice(0, 5);
+    const band = (min: number, max: number) => games.filter(g => g.playtime_forever > min && g.playtime_forever <= max).length;
+    const spread = [
+        { label: 'Over 100 hours', value: band(6000, Infinity) },
+        { label: '50 to 100 hours', value: band(3000, 6000) },
+        { label: '10 to 50 hours', value: band(600, 3000) },
+        { label: 'Under 10 hours', value: band(0, 600) },
+        { label: 'Never played', value: games.filter(g => !g.playtime_forever).length },
+    ].map(r => ({ ...r, text: `${r.value}` }));
+
     return (
-        <motion.div
-            key="stats"
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            className="space-y-12"
-        >
-            {vault.selectedGame ? (
-                <div className="max-w-4xl mx-auto w-full">
-                    <div className="flex items-center gap-6 mb-12">
-                        <button onClick={() => vault.setActiveTab('library')} className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 transition-colors">
-                            <ChevronRight className="w-5 h-5 rotate-180" />
-                        </button>
-                        <h2 className="text-4xl font-black tracking-tighter text-txt-main italic uppercase">Operational Data</h2>
-                    </div>
-                    <Suspense fallback={<div className="space-y-8"><Skeleton className="h-32 rounded-[2rem]" /><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><Skeleton className="h-20" /><Skeleton className="h-20" /></div></div>}>
-                        <AchievementsList steamId={steamId} appId={vault.selectedGame.display_appid || vault.selectedGame.id} gameName={vault.selectedGame.name} />
-                    </Suspense>
+        <div className="space-y-10">
+            <h1 className="text-[28px]">Stats</h1>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Figure label="Total time played" value={hours(total)} />
+                <Figure label="Games" value={games.length} />
+                <Figure label="Most played" value={top[0]?.name ?? 'None'} />
+            </dl>
+            <div className="grid gap-8 md:grid-cols-2">
+                <section><h2 className="mb-3 text-xl">Top games</h2>
+                    <Bars rows={top.map(g => ({ label: g.name, href: `#/game/${g.appid}`, value: g.playtime_forever, text: hours(g.playtime_forever) }))} />
+                </section>
+                <section><h2 className="mb-3 text-xl">Playtime spread</h2><Bars rows={spread} /></section>
+            </div>
+            <section aria-labelledby="recap" className="card flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                    <h2 id="recap" className="text-xl">Your {new Date().getFullYear()} recap</h2>
+                    <p className="text-muted">Achievements, games and hours from this year.</p>
                 </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center py-32 text-center">
-                    <div className="w-24 h-24 bg-white/5 rounded-[2rem] flex items-center justify-center mb-8 border border-white/5">
-                        <Trophy className="w-10 h-10 text-slate-700" />
-                    </div>
-                    <h3 className="text-2xl font-black text-txt-main italic uppercase tracking-tighter">No Asset Selected</h3>
-                    <button onClick={() => vault.setActiveTab('library')} className="mt-8 px-8 py-4 bg-accent-main rounded-[1.5rem] text-txt-main font-black text-xs uppercase tracking-widest">
-                        RETURN TO VAULT
-                    </button>
-                </div>
-            )}
-        </motion.div>
+                <a className="btn" href={`#/recap/${new Date().getFullYear()}`}>Open recap</a>
+            </section>
+        </div>
     );
 }

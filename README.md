@@ -1,25 +1,27 @@
-# Vanguard Tactical Dashboard
+# Shelf
 
-> **"Command your library. Conquer your backlog."**
+A desktop and web dashboard for your Steam library that helps you pick what to play.
 
-Vanguard is a high-performance, tactical dashboard for your Steam library. Designed with a military-industrial aesthetic, it transforms your game collection into an operational asset repository, providing advanced filtering, squadron tracking, and mission logging capabilities.
+## Features
 
-![Vanguard Dashboard UI](docs/dashboard-screenshot.png)
+-   **Home**: one suggested game, plus games to continue, nearly finished and never started.
+-   **Library**: search, sort, filter by genre, group, and hide games.
+-   **Game pages**: achievements, video guide links and notes.
+-   **Goals**: the easiest achievements to get next, games with only a few left, and your rarest unlocks.
+-   **Pins and Play Next**: keep games you're working on at the top of Home.
+-   **Compare**: your achievements in a game beside a friend's.
+-   **Time to beat** (optional): from IGDB, with your own free Twitch application.
+-   **Stats and yearly recap**: playtime and top games, plus a recap of each year's achievements and games. It's announced in December and finalised in January. Hours come from Steam's year in review; when Steam has none, Shelf counts them from when you start using it.
+-   **Friends**: see who is online.
+-   **Usage**: Settings shows which features you use. The counts never leave your device.
 
-## Key Features
-
--   **Tactical Asset Repository**: A grid-based vault of your games with advanced filtering (Playtime, Status, Genre) and custom "Vanguard" sorting.
--   **Squadron Tracking**: Real-time status monitoring of your friends.
--   **Mission Logs**: Integrated notepad for tracking objectives, guides, and tactical notes per game.
--   **Operations Analytics**: Visual breakdown of your engagement metrics, top genres, and completion rates.
--   **Blacklist Protocol**: Exclude unwanted or deprecated assets from your active view.
--   **Discovery Queue**: Algorithmically curated recommendations from your own library.
+Press Ctrl+K to search.
 
 ## Installation
 
 ### Prerequisites
 
--   **Node.js**: v18 or higher
+-   **Node.js**: v20 or higher
 -   **Steam API Key**: [Get it here](https://steamcommunity.com/dev/apikey)
 -   **Steam ID64**: Your 17-digit Steam ID.
 
@@ -40,25 +42,29 @@ Vanguard is a high-performance, tactical dashboard for your Steam library. Desig
     ```bash
     npm start
     ```
-    This launches both the local API server and the frontend client.
+    This launches the API server and the frontend client. The server accepts connections from this machine only.
 
 4.  **Authenticate**
     -   On first launch, enter your Steam ID and API Key.
     -   Credentials are stored locally in your browser/app data.
 
-## Build for Desktop
+## Desktop app
 
-To build the standalone desktop application (Electron):
+The desktop app is built with [Tauri](https://tauri.app). It needs [Rust](https://rustup.rs) and, on Windows, the Microsoft C++ Build Tools; see [Tauri's prerequisites](https://tauri.app/start/prerequisites/) for other systems.
 
-```bash
-# For your current OS
-npm run electron:build
-
-# For Linux (from Linux/WSL)
-npm run electron:build -- --linux
+```powershell
+npm run desktop:dev
 ```
 
-Artifacts will be output to `dist-electron-build/`.
+```powershell
+npm run desktop:build
+```
+
+Installers are written to `src-tauri/target/release/bundle/`.
+
+The desktop app calls Steam directly, so it doesn't run the local web server.
+
+Coming from the Electron version: its saved data (notes, hidden games, sign-in) is not carried over.
 
 ## Contributing
 
@@ -70,4 +76,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-**Vanguard System // End of Transmission**
+

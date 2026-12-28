@@ -1,14 +1,15 @@
 node_modules
+src-tauri/target
+src-tauri/gen
 .env
 dist
 .DS_Store
-dist-electron
 dist-electron-build
 *.log
 .cache/
 
 models/
 
-ai/venv/
 
 ai/vanguard_ai.db
+__pycache__/
