@@ -76,7 +76,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 
 /** The keys that hold the user's own data. Sign-in details are never among them. */
 const isOwn = (k: string) => k === 'vanguard-usage' || k.startsWith('vanguard-snapshots-') || k.startsWith('vanguard-played-')
-    || k.startsWith('vanguard-notes-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(k);
+    || k.startsWith('vanguard-notes-') || k.startsWith('vanguard-flags-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(k);
 
 /** A value of the wrong shape would break every screen that reads it. Notes are plain text. */
 function checkShape(key: string, raw: string) {

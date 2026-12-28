@@ -1,17 +1,21 @@
 import { useEffect } from 'react';
 import { displayId, FullAchievement, useManyAchievements } from '../lib/api';
-import { findGoals, Found } from '../lib/goals';
-import { useHidden } from '../lib/store';
+import { completions, findGoals, Flags, flagsKey, Found } from '../lib/goals';
+import { readJson, useHidden } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import { AchievementIcon, GameCard, grid } from './ui';
 
 export default function Goals({ games }: { games: Game[] }) {
     const { hidden } = useHidden();
-    const shown = games.filter(g => g.playtime_forever > 0 && !hidden.includes(g.appid));
-    const { byId, pending, failed, retry } = useManyAchievements(shown);
+    const played = games.filter(g => g.playtime_forever > 0);
+    const shown = played.filter(g => !hidden.includes(g.appid));
+    // Hidden games are read too: hiding one does not undo having completed it.
+    const { byId, pending, failed, retry } = useManyAchievements(played);
+    const done = completions(byId.values());
     const byDisplay = new Map(shown.map(g => [displayId(g), g]));
-    const goals = findGoals(new Map([...byId].filter(([id]) => byDisplay.has(id))));
+    const goals = findGoals(new Map([...byId].filter(([id]) => byDisplay.has(id))), 20,
+        (id, apiname) => readJson<Flags>(flagsKey(byDisplay.get(id)!.appid), {})[apiname] === 'skip');
 
     useEffect(() => { track('goals.open'); }, []);
 
@@ -48,6 +52,17 @@ export default function Goals({ games }: { games: Game[] }) {
                     Some games couldn't be read.<button className="btn" onClick={retry}>Try again</button>
                 </p>
             )}
+            <section aria-labelledby="completed">
+                <h2 id="completed" className="mb-2 text-xl">Completed games</h2>
+                {done.total ? (
+                    <>
+                        <p className="tabular-nums"><strong>{done.total}</strong> in total</p>
+                        <ul className="flex flex-wrap gap-x-5 text-muted tabular-nums">
+                            {done.years.map(([year, n]) => <li key={year}>{year}: {n}</li>)}
+                        </ul>
+                    </>
+                ) : <p className="text-muted">{pending > 0 ? 'Still reading…' : 'No game has every achievement unlocked yet.'}</p>}
+            </section>
             <section aria-labelledby="almost">
                 <h2 id="almost" className="mb-3 text-xl">A few to go</h2>
                 {goals.almost.length ? (

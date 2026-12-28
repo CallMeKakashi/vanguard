@@ -165,6 +165,36 @@ test('game page: achievements, notes that persist', async () => {
     for (const f of ['game.open', 'notes.game', 'notes.achievement', 'guide.video', 'game.launch']) assert.ok(await count(f) > 0, f);
 });
 
+test('achievement hunting: flags, rarity, filter and completions', async () => {
+    await open('#/goals');
+    await see('Completed games');
+    await see(`${year}: 1`);
+    const easiest = page.getByRole('region', { name: 'Easiest next' });
+    await easiest.locator('li', { hasText: 'Hades' }).waitFor();
+
+    await open('#/game/1001');
+    await see('Common');
+    const titles = () => page.locator('main li h3').allInnerTexts();
+    assert.equal((await titles())[0], 'Trophy 4');
+    await button('Guide and note for Trophy 4').click();
+    await page.getByLabel('Flag').selectOption('skip');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Trophy 4' }).waitFor();
+    assert.ok((await titles()).indexOf('Trophy 4') === 0); // the only locked one, so still ahead of unlocked
+    await see('Skip', { exact: true });
+    await button('Unlocked', { exact: true }).click();
+    assert.ok(!(await titles()).includes('Trophy 4'));
+
+    await page.goto(base + '#/goals');
+    await easiest.locator('li').first().waitFor();
+    assert.equal(await easiest.locator('li', { hasText: 'Hades' }).count(), 0);
+
+    await page.goto(base + '#/settings');
+    const download = page.waitForEvent('download');
+    await button('Export my data').click();
+    assert.match(readFileSync(await (await download).path(), 'utf8'), /vanguard-flags-1001/);
+});
+
 test('game page: private, no achievements, unknown game', async () => {
     await open('#/game/1002');
     await see('Your achievements are private');
