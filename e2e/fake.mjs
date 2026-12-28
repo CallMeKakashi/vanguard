@@ -11,6 +11,7 @@ const recent = [{ appid: 1001, name: 'Hades', playtime_2weeks: 120, playtime_for
 const unlockedAt = Math.floor(new Date(new Date().getFullYear(), 0, 2).getTime() / 1000);
 
 function achievements(appid) {
+    if (appid === 3000) return many(500);
     if (appid === 1002) return { achievements: { playerstats: { success: false, achievements: [], error: 'Private Profile' } } };
     if (appid >= 1006) return { achievements: { playerstats: { success: false, achievements: [] } }, schema: {}, globalStats: {} };
     const done = appid === 1004 ? 5 : appid === 1001 ? 4 : 2; // Celeste complete, Hades nearly
@@ -42,3 +43,13 @@ export async function fake(context, state) {
     });
 }
 
+
+/** A game with a great many achievements, for the long lists. */
+function many(n) {
+    const ids = Array.from({ length: n }, (_, i) => i);
+    return {
+        achievements: { playerstats: { success: true, achievements: ids.map(i => ({ apiname: `A${i}`, achieved: 0, unlocktime: 0 })) } },
+        schema: { game: { availableGameStats: { achievements: ids.map(i => ({ name: `A${i}`, displayName: `Trophy ${i}`, description: 'Do the thing.', icon: 'https://img.test/i.png', icongray: 'https://img.test/g.png' })) } } },
+        globalStats: { achievementpercentages: { achievements: ids.map(i => ({ name: `A${i}`, percent: 50 })) } },
+    };
+}

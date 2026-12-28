@@ -4,7 +4,7 @@ import { go } from '../lib/route';
 import { Game } from '../types';
 import { Dialog } from './ui';
 
-const item = 'flex min-h-10 cursor-pointer items-center rounded-lg px-3 aria-selected:bg-line aria-selected:font-bold';
+const item = 'flex min-h-10 cursor-pointer items-center rounded-lg px-3 aria-selected:bg-line aria-selected:font-bold [content-visibility:auto] [contain-intrinsic-size:auto_2.5rem]';
 
 export default function Search({ games, onClose }: { games: Game[]; onClose: () => void }) {
     const client = useQueryClient();

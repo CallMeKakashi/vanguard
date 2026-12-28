@@ -423,3 +423,19 @@ test('no uncaught errors on a normal walk', async () => {
     for (const hash of SCREENS) { await page.goto(base + hash); await page.waitForTimeout(400); }
     assert.deepEqual(errors, []);
 });
+
+test('a long achievement list renders only what is near, and remembers open guides', async () => {
+    state.games = [...games, { appid: 3000, name: 'Endless', playtime_forever: 10 }];
+    await open('#/game/3000?tab=achievements');
+    await see('0 of 500 unlocked');
+    const guides = page.getByRole('button', { name: /^Guide and note for/ });
+    await guides.first().waitFor();
+    assert.ok(await guides.count() < 50);
+    const first = guides.first();
+    const name = await first.getAttribute('aria-label');
+    await first.click();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole('button', { name, exact: true }).waitFor({ state: 'detached' });
+    await page.evaluate(() => scrollTo(0, 0));
+    assert.equal(await page.getByRole('button', { name, exact: true }).getAttribute('aria-expanded'), 'true');
+});

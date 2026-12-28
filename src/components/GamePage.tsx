@@ -6,7 +6,7 @@ import { emit, useHidden, useStored, write } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import Compare from './Compare';
-import { AchievementIcon, launch, ListButtons, Notice } from './ui';
+import { AchievementIcon, launch, ListButtons, Notice, VirtualRows } from './ui';
 
 /** `oldKey` is where an earlier version saved the note; it is read until the note is next edited. */
 function Notes({ storageKey, oldKey, label, feature }: { storageKey: string; oldKey?: string; label: string; feature: 'notes.game' | 'notes.achievement' }) {
@@ -30,13 +30,12 @@ function Notes({ storageKey, oldKey, label, feature }: { storageKey: string; old
     );
 }
 
-function Achievement({ game, a }: { game: Game; a: FullAchievement }) {
-    const [open, setOpen] = useState(false);
+function Achievement({ game, a, open, toggle }: { game: Game; a: FullAchievement; open: boolean; toggle: () => void }) {
     const video = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${game.name} ${a.name} achievement guide`)}`;
     const name = a.name ?? a.apiname;
 
     return (
-        <li className="card p-3">
+        <div className="card p-3">
             <div className="flex items-start gap-3">
                 <AchievementIcon src={a.achieved ? a.icon : a.icongray} />
                 <div className="min-w-0 flex-1">
@@ -46,7 +45,7 @@ function Achievement({ game, a }: { game: Game; a: FullAchievement }) {
                         {a.achieved ? <><Trophy size={13} className="mr-1 inline" aria-hidden />Unlocked</> : 'Locked'} · {a.percent.toFixed(1)}% of players
                     </p>
                 </div>
-                <button className="btn" aria-expanded={open} aria-label={`Guide and note for ${name}`} onClick={() => setOpen(!open)}>Guide</button>
+                <button className="btn" aria-expanded={open} aria-label={`Guide and note for ${name}`} onClick={toggle}>Guide</button>
             </div>
             {open && (
                 <div className="mt-3 space-y-3">
@@ -54,12 +53,14 @@ function Achievement({ game, a }: { game: Game; a: FullAchievement }) {
                     <Notes storageKey={`vanguard-notes-${game.appid}-${a.apiname}`} oldKey={`vanguard-notes-${game.appid}-${name}`} label="Achievement note" feature="notes.achievement" />
                 </div>
             )}
-        </li>
+        </div>
     );
 }
 
 function Achievements({ game }: { game: Game }) {
     const { data, isLoading, isError, refetch } = useAchievements(game);
+    // Held here because a row scrolled far away is taken out of the page.
+    const [open, setOpen] = useState<string[]>([]);
     if (isLoading) return <p role="status" className="text-muted">Loading achievements…</p>;
     if (isError) return <Notice title="Couldn't load achievements"><button className="btn" onClick={() => refetch()}>Try again</button></Notice>;
     if (data?.private) return (
@@ -74,7 +75,11 @@ function Achievements({ game }: { game: Game }) {
         <div className="space-y-4">
             <p className="tabular-nums">{done} of {data.list.length} unlocked</p>
             <progress className="meter" value={done} max={data.list.length} aria-label="Achievement progress" />
-            <ul className="space-y-3">{data.list.map(a => <Achievement key={a.apiname} game={game} a={a} />)}</ul>
+            <VirtualRows list rows={() => data.list.map(a => ({
+                key: a.apiname, size: 112,
+                node: <div className="pb-3"><Achievement game={game} a={a} open={open.includes(a.apiname)}
+                    toggle={() => setOpen(o => o.includes(a.apiname) ? o.filter(x => x !== a.apiname) : [...o, a.apiname])} /></div>,
+            }))} />
         </div>
     );
 }

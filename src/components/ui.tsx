@@ -1,5 +1,6 @@
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { MoreHorizontal, X } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { art, headerFallback } from '../lib/api';
 import { openExternal } from '../lib/desktop';
 import { go } from '../lib/route';
@@ -125,5 +126,45 @@ export function AchievementIcon({ src }: { src?: string }) {
                 const next = e.currentTarget.src.replace(/^.*\/images\/apps\//, 'https://shared.akamai.steamstatic.com/community_assets/images/apps/');
                 if (next !== e.currentTarget.src) e.currentTarget.src = next;
             }} />
+    );
+}
+
+export interface Row { key: string; size: number; node: ReactNode }
+
+/**
+ * A page-scrolled list that only puts the rows near the viewport in the page.
+ * `rows` is given the list's width, so a grid can work out its columns.
+ */
+export function VirtualRows({ rows, list = false }: { rows: (width: number) => Row[]; list?: boolean }) {
+    const box = useRef<HTMLElement | null>(null);
+    const [{ width, top }, setBox] = useState({ width: 0, top: 0 });
+    // The body also changes height when something above the list does, such as Genres opening.
+    useLayoutEffect(() => {
+        const measure = () => {
+            const width = box.current!.clientWidth, top = Math.round(box.current!.getBoundingClientRect().top + scrollY);
+            setBox(old => old.width === width && old.top === top ? old : { width, top });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(document.body);
+        return () => observer.disconnect();
+    }, []);
+
+    const all = width ? rows(width) : [];
+    const virtual = useWindowVirtualizer({
+        count: all.length, scrollMargin: top, overscan: 3,
+        estimateSize: i => all[i].size, getItemKey: i => all[i].key,
+    });
+    const Box = list ? 'ul' : 'div', Item = list ? 'li' : 'div';
+
+    return (
+        <Box ref={(el: HTMLElement | null) => { box.current = el; }} className="relative" style={{ height: virtual.getTotalSize() }}>
+            {virtual.getVirtualItems().map(({ index, key, start }) => (
+                // `top`, not `transform`: a transform would trap each card menu under the next row.
+                <Item key={key} data-index={index} ref={virtual.measureElement} className="absolute inset-x-0" style={{ top: start - top }}>
+                    {all[index].node}
+                </Item>
+            ))}
+        </Box>
     );
 }
