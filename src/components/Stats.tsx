@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { hours } from '../lib/api';
+import { hours, neverPlayed } from '../lib/api';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 
@@ -34,7 +34,7 @@ export default function Stats({ games }: { games: Game[] }) {
         { label: '50 to 100 hours', value: band(3000, 6000) },
         { label: '10 to 50 hours', value: band(600, 3000) },
         { label: 'Under 10 hours', value: band(0, 600) },
-        { label: 'Never played', value: games.filter(g => !g.playtime_forever).length },
+        { label: 'Never played', value: games.filter(neverPlayed).length },
     ].map(r => ({ ...r, text: `${r.value}` }));
 
     return (

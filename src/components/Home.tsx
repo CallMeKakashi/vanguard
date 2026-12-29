@@ -1,13 +1,13 @@
 import { ArrowDown, ArrowUp, Play, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { art, hours, useProgress, headerFallback } from '../lib/api';
+import { art, hours, neverPlayed, played, useProgress, headerFallback } from '../lib/api';
 import { useList } from '../lib/lists';
 import { go } from '../lib/route';
 import { useHidden } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import { Quests, XpBar } from './Player';
-import { GameCard, launch } from './ui';
+import { GameCard, launch, Source } from './ui';
 
 type Reason = 'recent' | 'nearly' | 'never';
 const REASONS: Record<Reason, string> = { recent: 'You played this recently', nearly: 'Nearly complete', never: 'Never started' };
@@ -29,7 +29,7 @@ export default function Home({ games }: { games: Game[] }) {
         return {
             recent: shown.filter(g => g.playtime_2weeks).sort((a, b) => b.playtime_2weeks! - a.playtime_2weeks!),
             nearly: shown.filter(g => ratio(g) >= 0.7 && ratio(g) < 1).sort((a, b) => ratio(b) - ratio(a)),
-            never: shown.filter(g => !g.playtime_forever).sort((a, b) => shuffled(a) - shuffled(b)),
+            never: shown.filter(neverPlayed).sort((a, b) => shuffled(a) - shuffled(b)),
         };
     }, [games, hidden, progress]);
 
@@ -91,9 +91,10 @@ export default function Home({ games }: { games: Game[] }) {
                         }} />
                     <div className="flex flex-col justify-center gap-3 p-6">
                         <p className="font-bold text-mark">Your quest · {REASONS[pick.reason]}</p>
+                        <Source game={pick.game} />
                         <h2 className="text-[28px] break-words md:text-[40px]" aria-live="polite">{pick.game.name}</h2>
                         <p className="text-muted tabular-nums">
-                            {pick.game.playtime_forever ? `${hours(pick.game.playtime_forever)} played` : 'Not played yet'}
+                            {pick.game.playtime_forever ? `${hours(pick.game.playtime_forever)} played` : played(pick.game)}
                             {done ? `, ${done.done} of ${done.total} achievements` : ''}
                         </p>
                         {done && <XpBar value={done.done} max={done.total} />}
@@ -118,7 +119,7 @@ export default function Home({ games }: { games: Game[] }) {
                     <ul className="deal grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
                         {pinned.map(g => {
                             const p = progress.get(g.appid);
-                            return <GameCard key={g.appid} game={g} progress={p} meta={p ? `${p.done} of ${p.total} achievements` : hours(g.playtime_forever)} />;
+                            return <GameCard key={g.appid} game={g} progress={p} meta={p ? `${p.done} of ${p.total} achievements` : played(g)} />;
                         })}
                     </ul>
                 </section>

@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import eldenRingCoop from '@/assets/elden-ring-coop.jpg';
 import { Achievement, Game, Profile } from '../types';
 import { cacheGet, cacheSet } from './cache';
@@ -8,6 +8,8 @@ import { addPlayed, addSnapshot, parseReplay, Played, Replay, Snapshot } from '.
 import { steam, SteamError } from './steam';
 import { TimeToBeat, timeToBeat } from './igdb';
 import { readJson, useStored, write } from './store';
+import { isShortcutId } from './shortcuts';
+import { useShortcutGames, useSteamInstalled } from './useShortcuts';
 
 const API = 'http://localhost:3001/api';
 
@@ -54,7 +56,7 @@ function saveMeta(appid: number, data: { genres?: { description: string }[] }) {
 
 /** Newer games keep their header image at an address only the store knows. */
 export function headerFallback(img: HTMLImageElement, appid: number) {
-    if (img.dataset.retried) return;
+    if (img.dataset.retried || isShortcutId(appid)) return;
     img.dataset.retried = 'true';
     const show = (data: { header_image?: string }) => { if (data.header_image) img.src = data.header_image; };
     const saved = readJson<{ header_image?: string } | null>(`vanguard-meta-${appid}`, null);
@@ -121,9 +123,21 @@ export function useLibrary() {
         if (seen !== played) write(playedKey, seen);
     }, [games.data, games.isPlaceholderData, libraryKey, steamId]);
 
+    const shortcuts = useShortcutGames();
+    // The placeholder is dropped when a fetch fails, so the saved copy is read again.
+    const fromSteam = games.data;
+    const installed = useSteamInstalled();
+    const all = useMemo(() => {
+        const own = fromSteam ?? (games.isError ? readJson<Game[]>(libraryKey, []) : []);
+        // Added after saving and snapshots, which are about Steam's own figures.
+        if (!own.length) return own;
+        // An empty answer means no Steam was found here, not that nothing is installed.
+        const marked = installed?.size ? own.map(g => ({ ...g, installed: installed.has(g.appid) })) : own;
+        return [...marked, ...shortcuts];
+    }, [fromSteam, games.isError, libraryKey, shortcuts, installed]);
+
     return {
-        // The placeholder is dropped when a fetch fails, so the saved copy is read again.
-        games: games.data ?? (games.isError ? readJson<Game[]>(libraryKey, []) : []),
+        games: all,
         profile: profile.data,
         loading: config.isLoading || games.isLoading,
         error: config.error || games.error,
@@ -194,12 +208,12 @@ const achievementQuery = (steamId: string, game: Game) => {
 
 export function useAchievements(game: Game) {
     const { steamId } = useCredentials();
-    return useQuery({ ...achievementQuery(steamId, game), enabled: !!steamId });
+    return useQuery({ ...achievementQuery(steamId, game), enabled: !!steamId && !game.shortcut });
 }
 
 export function useManyAchievements(games: Game[]) {
     const { steamId } = useCredentials();
-    const unique = [...new Map(games.map(g => [displayId(g), g])).values()];
+    const unique = [...new Map(games.filter(g => !g.shortcut).map(g => [displayId(g), g])).values()];
     const results = useQueries({ queries: unique.map(g => achievementQuery(steamId, g)) });
     const byId = new Map<number, FullAchievement[]>();
     results.forEach((r, i) => { if (r.data?.list.length) byId.set(displayId(unique[i]), r.data.list); });
@@ -247,7 +261,7 @@ export function useTimeToBeat(appid: number) {
     const secret = useStored('vanguard-igdb-secret') || '';
     return useQuery({
         queryKey: ['ttb', appid, id, secret],
-        enabled: !!id && !!secret,
+        enabled: !!id && !!secret && !isShortcutId(appid),
         staleTime: Infinity,
         retry: false,
         queryFn: async () => {
@@ -287,7 +301,7 @@ export function useStoreSync(games: Game[]) {
                 const g = games[i];
                 if (stopped) return;
                 const key = `vanguard-meta-${g.appid}`;
-                if (localStorage.getItem(key)) continue;
+                if (g.shortcut || localStorage.getItem(key)) continue;
                 try {
                     const data = await steamGet(`store/${displayId(g)}`);
                     if (stopped) return;
@@ -302,6 +316,12 @@ export function useStoreSync(games: Game[]) {
         return () => { stopped = true; };
     }, [games.length]);
 }
+
+/** Hours, or why there are none: Steam keeps a last-played date for non-Steam games but no time. */
+export const played = (g: Game) => g.playtime_forever ? hours(g.playtime_forever)
+    : g.shortcut && g.rtime_last_played ? 'No time counted' : 'Not played';
+
+export const neverPlayed = (g: Game) => !g.playtime_forever && !(g.shortcut && g.rtime_last_played);
 
 export const hours = (minutes: number) =>
     minutes < 60 ? `${Math.round(minutes)} min` : `${(minutes / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;

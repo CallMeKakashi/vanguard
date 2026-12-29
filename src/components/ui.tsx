@@ -5,6 +5,7 @@ import { art, headerFallback } from '../lib/api';
 import { openExternal } from '../lib/desktop';
 import { go } from '../lib/route';
 import { useList } from '../lib/lists';
+import { shortcutUrl } from '../lib/shortcuts';
 import { XpBar } from './Player';
 import { useHidden } from '../lib/store';
 import { track } from '../lib/usage';
@@ -35,7 +36,7 @@ export function Dialog({ title, onClose, children, fade = true }: { title: strin
 
 export function launch(game: Game) {
     track('game.launch');
-    openExternal(`steam://run/${game.appid}`);
+    openExternal(game.shortcut ? shortcutUrl(game.appid) : `steam://run/${game.appid}`);
 }
 
 /** The pin and Play Next buttons, shared by card menus and the game page. */
@@ -91,14 +92,25 @@ export function CardMenu({ game }: { game: Game }) {
     );
 }
 
+/** The store a game comes from, and whether it still needs installing. */
+export function Source({ game, className = '' }: { game: Game; className?: string }) {
+    return (
+        <span className={`flex flex-wrap items-center gap-1 text-[13px] ${className}`}>
+            <span className="chip" data-store={game.store ?? 'Steam'}>{game.store ?? 'Steam'}</span>
+            {game.installed === false && <span className="chip chip-missing">Not installed</span>}
+        </span>
+    );
+}
+
 export function GameCard({ game, meta, progress }: { game: Game; meta: string; progress?: { done: number; total: number } }) {
     return (
         <li className="card lift relative flex min-w-0 flex-col">
             {progress && progress.total > 0 && progress.done === progress.total && <span className="stamp" aria-hidden>100%</span>}
-            <a href={`#/game/${game.appid}`} className="press block rounded-t-[6px]" aria-label={`${game.name}, ${meta}${progress && !meta.includes(' of ') ? `, ${progress.done} of ${progress.total} achievements` : ''}`}>
+            <a href={`#/game/${game.appid}`} className="press block rounded-t-[6px]" aria-label={`${game.name}, ${game.store ?? 'Steam'}${game.installed === false ? ', not installed' : ''}, ${meta}${progress && !meta.includes(' of ') ? `, ${progress.done} of ${progress.total} achievements` : ''}`}>
                 <img src={art(game)} alt="" loading="lazy" className="art aspect-[460/215] rounded-t-[6px]"
                     onError={e => headerFallback(e.currentTarget, game.display_appid || game.appid)} />
-                <span className="line-clamp-2 px-3 pt-2 font-bold break-words">{game.name}</span>
+                <span className="card-name line-clamp-2 px-3 pt-2 font-bold break-words">{game.name}</span>
+                <Source game={game} className="px-3 pt-1" />
                 <span className="block px-3 text-[13px] text-muted tabular-nums">{meta}</span>
                 {progress && <XpBar value={progress.done} max={progress.total} className="mx-3 mt-1" />}
             </a>

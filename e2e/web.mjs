@@ -113,7 +113,7 @@ test('Library searches, sorts, filters, groups, pages and reads genres', async (
     assert.ok(await cards().count() < games.length);
     await page.mouse.wheel(0, -100000);
     await page.waitForFunction(`(${first})() === ${JSON.stringify(top)}`);
-    const names = () => page.locator('main li.card a span:first-of-type').allInnerTexts();
+    const names = () => page.locator('main li.card .card-name').allInnerTexts();
     assert.equal((await names())[0], 'ELDEN RING');
     for (const sort of ['name', 'recent', 'metacritic', 'release', 'playtime']) await page.getByLabel('Sort').selectOption(sort);
     await page.getByLabel('Sort').selectOption('name');
@@ -285,6 +285,7 @@ test('Friends: none, listed, private', async () => {
     await button('Friends').click();
     await see('No friends are online.');
     await page.keyboard.press('Escape');
+    await page.locator('dialog').waitFor({ state: 'detached' }); // it fades out, and would swallow the next open
     state.friends = [{ steamid: '1', personaname: 'Away', avatarmedium: '', personastate: 0 }, { steamid: '2', personaname: 'Busy', avatarmedium: '', personastate: 1, gameextrainfo: 'Hades' }];
     await button('Refresh data').click();
     await button('Friends').click();
@@ -429,7 +430,7 @@ for (const [label, width, height] of [['320px', 320, 700], ['200% zoom', 640, 40
                 const root = document.querySelector('dialog') ?? document.documentElement;
                 const small = [...root.querySelectorAll('button, a.btn, select, input:not([type=checkbox])')]
                     .filter(e => e.offsetParent && !e.classList.contains('sr-only'))
-                    .filter(e => { const r = e.getBoundingClientRect(); return r.width < 39 || r.height < 39; })
+                    .filter(e => e.offsetWidth < 39 || e.offsetHeight < 39) // layout size: entrances scale
                     .map(e => e.getAttribute('aria-label') || e.textContent);
                 return { overflow: root.scrollWidth - root.clientWidth, small };
             });

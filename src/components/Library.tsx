@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { hours, useProgress } from '../lib/api';
+import { played, useProgress } from '../lib/api';
 import { go, useRoute } from '../lib/route';
 import { readJson, useHidden, useStored } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import { GameCard, grid, VirtualRows } from './ui';
+import { useCollections } from '../lib/useShortcuts';
 
-const FILTERS = { all: 'All', completed: 'Completed', hidden: 'Hidden' };
+const FILTERS = { all: 'All', completed: 'Completed', missing: 'Not installed', hidden: 'Hidden' };
 const SORTS = { playtime: 'Most played', name: 'Name', recent: 'Recently played', metacritic: 'Metacritic score', release: 'Release date' };
-const GROUPS = { none: 'No grouping', status: 'Progress' };
+const GROUPS = { none: 'No grouping', status: 'Progress', collection: 'Steam collection' };
 const PROGRESS = ['Completed', 'Over 10 hours', 'Over 1 hour', 'Barely started'];
 
 interface Meta { genres?: { description: string }[]; metacritic?: { score: number }; release_date?: { date?: string } }
@@ -22,7 +23,7 @@ export default function Library({ games }: { games: Game[] }) {
     const [search, setSearch] = useState('');
     const [genres, setGenres] = useState<string[]>([]);
     const known: string[] = JSON.parse(useStored('vanguard-genres') ?? '[]');
-    const unread = games.filter(g => !localStorage.getItem(`vanguard-meta-${g.appid}`)).length;
+    const unread = games.filter(g => !g.shortcut && !localStorage.getItem(`vanguard-meta-${g.appid}`)).length;
 
     useEffect(() => { track('library.open'); }, []);
 
@@ -30,6 +31,12 @@ export default function Library({ games }: { games: Game[] }) {
     const filter = (query.get('filter') ?? 'all') as keyof typeof FILTERS;
     const sort = (query.get('sort') ?? 'playtime') as keyof typeof SORTS;
     const group = (query.get('group') ?? 'none') as keyof typeof GROUPS;
+    const collections = useCollections();
+    const collection = query.get('collection') ?? '';
+    const groupNames = Object.entries(GROUPS).filter(([key]) => key !== 'collection' || collections.size);
+    const store = query.get('store') ?? '';
+    const storeOf = (g: Game) => g.store ?? 'Steam';
+    const stores = [...new Set(games.map(storeOf))].sort();
     const set = (key: string, value: string) => {
         const next = new URLSearchParams(query);
         next.set(key, value);
@@ -46,6 +53,9 @@ export default function Library({ games }: { games: Game[] }) {
             g.name.toLowerCase().includes(q)
             && (filter === 'hidden') === hidden.includes(g.appid)
             && (filter !== 'completed' || completed(g))
+            && (filter !== 'missing' || g.installed === false)
+            && (!store || storeOf(g) === store)
+            && (!collection || !!collections.get(collection)?.has(g.appid))
             && genres.every(x => metaOf(g.appid).genres?.some(m => m.description === x)),
         ).sort((a, b) =>
             sort === 'name' ? a.name.localeCompare(b.name)
@@ -54,18 +64,28 @@ export default function Library({ games }: { games: Game[] }) {
                         : sort === 'release' ? released(b.appid) - released(a.appid)
                             : b.playtime_forever - a.playtime_forever,
         );
-    }, [games, hidden, search, filter, sort, genres, known.length, progress]);
+    }, [games, hidden, search, filter, store, collection, collections, sort, genres, known.length, progress]);
 
     const groups = new Map<string, Game[]>();
     const sorted = group !== 'status' ? list : [...list].sort((a, b) => PROGRESS.indexOf(status(a)) - PROGRESS.indexOf(status(b)));
-    sorted.forEach(g => {
-        const key = group === 'status' ? status(g) : '';
-        groups.set(key, [...(groups.get(key) ?? []), g]);
-    });
+    if (group === 'collection' && collections.size) {
+        // A game is listed under each of its collections, as in Steam.
+        for (const [name, ids] of collections) {
+            const inside = sorted.filter(g => ids.has(g.appid));
+            if (inside.length && (!collection || name === collection)) groups.set(name, inside);
+        }
+        const rest = sorted.filter(g => ![...collections.values()].some(ids => ids.has(g.appid)));
+        if (rest.length) groups.set('No collection', rest);
+    } else {
+        sorted.forEach(g => {
+            const key = group === 'status' ? status(g) : '';
+            groups.set(key, [...(groups.get(key) ?? []), g]);
+        });
+    }
 
-    const select = (label: string, key: 'sort' | 'group', value: string, options: Record<string, string>) => (
+    const select = (label: string, key: 'sort' | 'group' | 'store' | 'collection', value: string, options: Record<string, string>) => (
         <label className="flex items-center gap-2 text-muted">{label}
-            <select className="field w-auto" value={value} onChange={e => { track(`library.${key}`); set(key, e.target.value); }}>
+            <select className="field w-auto" value={value} onChange={e => { track(key === 'store' || key === 'collection' ? 'library.filter' : `library.${key}`); set(key, e.target.value); }}>
                 {Object.entries(options).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
         </label>
@@ -80,8 +100,10 @@ export default function Library({ games }: { games: Game[] }) {
                     <input type="search" className="field" placeholder="Hades" value={search}
                         onFocus={() => track('library.search')} onChange={e => setSearch(e.target.value)} />
                 </label>
+                {stores.length > 1 && select('Store', 'store', store, { '': 'All stores', ...Object.fromEntries(stores.map(s => [s, s])) })}
+                {collections.size > 0 && select('Collection', 'collection', collection, { '': 'All collections', ...Object.fromEntries([...collections.keys()].map(n => [n, n])) })}
                 {select('Sort', 'sort', sort, SORTS)}
-                {select('Group', 'group', group, GROUPS)}
+                {select('Group', 'group', group, Object.fromEntries(groupNames))}
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
                 {Object.entries(FILTERS).map(([value, label]) => (
@@ -107,14 +129,14 @@ export default function Library({ games }: { games: Game[] }) {
             <p role="status" className="text-muted tabular-nums">{list.length} {list.length === 1 ? 'game' : 'games'}</p>
             {!list.length && (
                 <div className="card p-6">
-                    <p>No games match{search ? ` “${search}”` : ''} under {FILTERS[filter]}{genres.length ? ` in ${genres.join(', ')}` : ''}.</p>
+                    <p>No games match{search ? ` “${search}”` : ''} under {FILTERS[filter]}{store ? ` from ${store}` : ''}{collection ? ` in “${collection}”` : ''}{genres.length ? ` in ${genres.join(', ')}` : ''}.</p>
                     <button className="btn mt-3" onClick={() => { setSearch(''); setGenres([]); go('/library'); }}>Clear filters</button>
                 </div>
             )}
             <Shelves groups={[...groups]} card={g => {
                 const p = progress.get(g.appid);
                 return <GameCard key={g.appid} game={g} progress={p}
-                    meta={`${g.playtime_forever ? hours(g.playtime_forever) : 'Not played'}${completed(g) ? ', completed' : p ? `, ${p.done} of ${p.total}` : ''}`} />;
+                    meta={`${played(g)}${completed(g) ? ', completed' : p ? `, ${p.done} of ${p.total}` : ''}`} />;
             }} />
         </div>
     );

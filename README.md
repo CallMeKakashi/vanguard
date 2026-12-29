@@ -13,6 +13,7 @@ A desktop and web dashboard for your Steam library that helps you pick what to p
 -   **Compare**: your achievements in a game beside a friend's.
 -   **Time to beat** (optional): from IGDB, with your own free Twitch application.
 -   **Stats and yearly recap**: playtime and top games, plus a recap of each year's achievements and games. It compares with the year before and shows your biggest day, rarity and genre mix and completed games. It's announced in December and finalised in January. Hours come from Steam's year in review; when Steam has none, Shelf counts them from when you start using it.
+-   **Non-Steam games** (desktop app): games you added to Steam by hand, with your art and a Play button. Steam keeps no hours for them, so Shelf counts them while it is open. They have no achievements. Each game is labelled with its store (Steam, Epic, a repack launcher and so on) and marked when it is not installed, where that can be told. Library can filter by store or show only what is not installed, and filter or group by the collections you made in Steam (read only).
 -   **Friends**: see who is online.
 -   **Usage**: Settings shows which features you use. The counts never leave your device.
 

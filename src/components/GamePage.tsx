@@ -1,13 +1,13 @@
 import { ArrowLeft, Play, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { art, FullAchievement, hours, useAchievements, headerFallback, useTimeToBeat } from '../lib/api';
+import { art, FullAchievement, hours, useAchievements, headerFallback, useTimeToBeat, played } from '../lib/api';
 import { Flags, FLAGS, flagsKey, orderByFlag, rarity } from '../lib/goals';
 import { go, useRoute } from '../lib/route';
 import { emit, readJson, useHidden, useStored, write } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import Compare from './Compare';
-import { AchievementIcon, launch, ListButtons, Notice, VirtualRows } from './ui';
+import { AchievementIcon, launch, ListButtons, Notice, Source, VirtualRows } from './ui';
 
 /** `oldKey` is where an earlier version saved the note; it is read until the note is next edited. */
 function Notes({ storageKey, oldKey, label, feature }: { storageKey: string; oldKey?: string; label: string; feature: 'notes.game' | 'notes.achievement' }) {
@@ -146,7 +146,9 @@ export default function GamePage({ game }: { game: Game }) {
                     onError={e => headerFallback(e.currentTarget, game.display_appid || game.appid)} />
                 <div className="flex flex-col justify-center gap-3 p-5">
                     <h1 ref={heading} tabIndex={-1} className="text-[28px] break-words">{game.name}</h1>
-                    <p className="text-muted tabular-nums">{game.playtime_forever ? `${hours(game.playtime_forever)} played` : 'Not played yet'}</p>
+                    <p className="text-muted tabular-nums">{game.playtime_forever ? `${hours(game.playtime_forever)} played` : played(game)}</p>
+                    {game.shortcut && <p className="text-muted">A non-Steam game. Shelf counts its hours only while Shelf is open.</p>}
+                    <Source game={game} />
                     <Beat game={game} />
                     <div className="flex flex-wrap gap-2">
                         <button className="btn btn-play" data-sound="play" onClick={() => launch(game)}><Play size={18} aria-hidden />Play</button>

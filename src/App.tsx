@@ -17,6 +17,7 @@ import { useCredentials, useLibrary, useProgress, useStoreSync } from './lib/api
 import { go, useRoute } from './lib/route';
 import { listenForClicks, SOUND_KEY } from './lib/sfx';
 import { useHidden, useStored, write } from './lib/store';
+import { useShortcutClock } from './lib/useShortcuts';
 import { track } from './lib/usage';
 import { Game } from './types';
 
@@ -96,6 +97,7 @@ function Signed() {
     const { steamId } = useCredentials();
     const synced = useStored(`vanguard-synced-${steamId}`);
     useStoreSync(games);
+    useShortcutClock();
     const muted = useStored(SOUND_KEY) === 'off';
     useEffect(listenForClicks, []);
     const [dialog, setDialog] = useState<'friends' | 'search'>();
