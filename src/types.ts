@@ -14,6 +14,12 @@ export interface Game {
     playtime_forever: number;
     playtime_2weeks?: number;
     rtime_last_played?: number;
+    /** A non-Steam game added to Steam by hand: no store page or achievements, and hours counted by Shelf. */
+    shortcut?: boolean;
+    /** Where it comes from; Steam games leave this out. */
+    store?: string;
+    /** Left out when it cannot be told. */
+    installed?: boolean;
 }
 
 export interface Profile {

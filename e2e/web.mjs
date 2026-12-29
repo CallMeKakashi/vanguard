@@ -113,7 +113,7 @@ test('Library searches, sorts, filters, groups, pages and reads genres', async (
     assert.ok(await cards().count() < games.length);
     await page.mouse.wheel(0, -100000);
     await page.waitForFunction(`(${first})() === ${JSON.stringify(top)}`);
-    const names = () => page.locator('main li.card a span:first-of-type').allInnerTexts();
+    const names = () => page.locator('main li.card .card-name').allInnerTexts();
     assert.equal((await names())[0], 'ELDEN RING');
     for (const sort of ['name', 'recent', 'metacritic', 'release', 'playtime']) await page.getByLabel('Sort').selectOption(sort);
     await page.getByLabel('Sort').selectOption('name');

@@ -55,6 +55,12 @@
     [data-rarity="Rare"] .rar { color: var(--rare); }
     [data-rarity="Very rare"] .rar { color: var(--very-rare); }
 
+    .chip { padding: 0 .4rem; border: 1px solid var(--edge); border-radius: 4px; font-weight: 700; color: var(--muted); }
+    .chip[data-store="Steam"] { color: var(--rare); border-color: var(--rare); }
+    .chip[data-store="Epic"] { color: var(--text); border-color: var(--text); }
+    .chip[data-store="Repack"] { color: var(--very-rare); border-color: var(--very-rare); }
+    .chip-missing { border-style: dashed; color: var(--mark); border-color: var(--mark); }
+
     /* A segmented experience bar. It moves only when the figure changes. */
     .xp { display: block; height: .625rem; overflow: hidden; border: 1px solid var(--edge); border-radius: 3px; background: var(--bg); }
     .xp > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--mark) 0 10px, transparent 10px 12px); transition: clip-path 600ms var(--ease-out); }
