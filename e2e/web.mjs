@@ -429,7 +429,7 @@ for (const [label, width, height] of [['320px', 320, 700], ['200% zoom', 640, 40
                 const root = document.querySelector('dialog') ?? document.documentElement;
                 const small = [...root.querySelectorAll('button, a.btn, select, input:not([type=checkbox])')]
                     .filter(e => e.offsetParent && !e.classList.contains('sr-only'))
-                    .filter(e => { const r = e.getBoundingClientRect(); return r.width < 39 || r.height < 39; })
+                    .filter(e => e.offsetWidth < 39 || e.offsetHeight < 39) // layout size: entrances scale
                     .map(e => e.getAttribute('aria-label') || e.textContent);
                 return { overflow: root.scrollWidth - root.clientWidth, small };
             });
