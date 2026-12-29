@@ -285,6 +285,7 @@ test('Friends: none, listed, private', async () => {
     await button('Friends').click();
     await see('No friends are online.');
     await page.keyboard.press('Escape');
+    await page.locator('dialog').waitFor({ state: 'detached' }); // it fades out, and would swallow the next open
     state.friends = [{ steamid: '1', personaname: 'Away', avatarmedium: '', personastate: 0 }, { steamid: '2', personaname: 'Busy', avatarmedium: '', personastate: 1, gameextrainfo: 'Hades' }];
     await button('Refresh data').click();
     await button('Friends').click();
