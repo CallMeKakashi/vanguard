@@ -219,7 +219,7 @@ test('recap: this year from unlock dates, hours from snapshots', async () => {
     const minutes = Object.fromEntries(games.map(g => [g.appid, g.playtime_forever]));
     delete minutes[1006];
     minutes[1001] -= 600;
-    await open('#/stats', { store: { [`vanguard-snapshots-${STEAM_ID}`]: JSON.stringify([{ date: `${year}-01-01`, minutes }]), 'vanguard-meta-1001': '{"genres":[{"description":"Action"}]}' } });
+    await open('#/stats', { store: { [`vanguard-snapshots-${STEAM_ID}`]: JSON.stringify([{ date: `${year - 1}-12-31`, minutes }]), 'vanguard-meta-1001': '{"genres":[{"description":"Action"}]}' } });
     await see('Total time played');
     await page.getByRole('link', { name: 'Open recap' }).click();
     await page.getByRole('heading', { name: `${year} in games` }).waitFor();

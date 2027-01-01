@@ -40,6 +40,9 @@ export async function steam(path: string, key: string, get: Fetcher = fetch): Pr
             const game = data?.[id]?.success ? data[id].data : {};
             return { header_image: game.header_image ?? null, genres: game.genres ?? [], categories: game.categories ?? [], metacritic: game.metacritic ?? null, release_date: game.release_date ?? null };
         }
+        case 'prices':
+            // `id` is a list of appids; only this filter accepts more than one.
+            return json(`https://store.steampowered.com/api/appdetails?appids=${id}&filters=price_overview`);
         case 'replay':
             // Steam's year in review. Undocumented, so callers treat a failure or an empty answer as "none".
             return json(`https://api.steampowered.com/ISaleFeatureService/GetUserYearInReview/v1/?key=${key}&steamid=${id}&year=${appid}`);

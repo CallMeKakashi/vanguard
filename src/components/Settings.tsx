@@ -8,6 +8,9 @@ import { SOUND_KEY } from '../lib/sfx';
 import { useStored, write } from '../lib/store';
 import { FEATURES, Feature, readUsage, resetUsage, track } from '../lib/usage';
 import Credentials from './Auth';
+import SetUpPc from './SetUpPc';
+import SteamFiles from './SteamFiles';
+import { ThisPc } from './ThisPc';
 
 function Usage() {
     const [data, setData] = useState(readUsage);
@@ -76,12 +79,12 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 );
 
 /** The keys that hold the user's own data. Sign-in details are never among them. */
-const isOwn = (k: string) => k === 'vanguard-usage' || k === 'vanguard-shortcut-time' || k.startsWith('vanguard-snapshots-') || k.startsWith('vanguard-played-')
+const isOwn = (k: string) => k === 'vanguard-usage' || k === 'vanguard-spend' || k === 'vanguard-shortcut-time' || k === 'vanguard-playtime-moved' || k === 'vanguard-shortcut-folders' || k.startsWith('vanguard-snapshots-') || k.startsWith('vanguard-played-')
     || k.startsWith('vanguard-notes-') || k.startsWith('vanguard-flags-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(k);
 
 /** A value of the wrong shape would break every screen that reads it. Notes are plain text. */
 function checkShape(key: string, raw: string) {
-    if (key.startsWith('vanguard-notes-')) return;
+    if (key.startsWith('vanguard-notes-') || key === 'vanguard-playtime-moved') return;
     const value = JSON.parse(raw);
     const list = key.startsWith('vanguard-snapshots-') || ['vanguard-blacklist', 'vanguard-pins', 'vanguard-queue'].includes(key);
     const ok = list ? Array.isArray(value) : !!value && typeof value === 'object' && !Array.isArray(value)
@@ -162,6 +165,9 @@ export default function Settings() {
                     write('vanguard-steam-id', '');
                 }}>Sign out</button>
             </Section>
+            {desktop && <Section title="This PC"><ThisPc /></Section>}
+            {desktop && <Section title="Steam library files"><SteamFiles /></Section>}
+            {desktop && <Section title="Set up a new PC"><SetUpPc /></Section>}
             <Section title="Time to beat"><Igdb /></Section>
             <Section title="Feature usage"><Usage /></Section>
             <Section title="Your data">
