@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { hours, neverPlayed } from '../lib/api';
 import { track } from '../lib/usage';
 import { Game } from '../types';
+import Value from './Value';
 
 export function Bars({ rows }: { rows: { label: string; href?: string; value: number; text: string }[] }) {
     const max = Math.max(1, ...rows.map(r => r.value));
@@ -51,6 +52,7 @@ export default function Stats({ games }: { games: Game[] }) {
                 </section>
                 <section><h2 className="mb-3 text-xl">Playtime spread</h2><Bars rows={spread} /></section>
             </div>
+            <Value games={games} />
             <section aria-labelledby="recap" className="card flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                     <h2 id="recap" className="text-xl">Your {new Date().getFullYear()} recap</h2>

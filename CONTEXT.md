@@ -38,4 +38,4 @@ Lifetime playtime of every game on one day.
 A year's playing, from Steam's year in review, achievement unlock dates and, without a review, the difference between snapshots.
 
 **ELDEN RING COOP**:
-Display name and art given to Spacewar (AppID 480), which co-op mods run under. Always listed, even if unowned.
+Display name and art given to Spacewar (AppID 480), which co-op mods run under. Always listed, even if unowned. Playtime under TOXIKK (AppID 324810), which co-op runs under from 31 December 2026, counts towards it.

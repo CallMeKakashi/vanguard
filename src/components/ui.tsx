@@ -6,6 +6,7 @@ import { openExternal } from '../lib/desktop';
 import { go } from '../lib/route';
 import { useList } from '../lib/lists';
 import { shortcutUrl } from '../lib/shortcuts';
+import { beforeLaunch } from '../lib/useShortcuts';
 import { XpBar } from './Player';
 import { useHidden } from '../lib/store';
 import { track } from '../lib/usage';
@@ -36,7 +37,8 @@ export function Dialog({ title, onClose, children, fade = true }: { title: strin
 
 export function launch(game: Game) {
     track('game.launch');
-    openExternal(game.shortcut ? shortcutUrl(game.appid) : `steam://run/${game.appid}`);
+    if (!game.shortcut) return openExternal(`steam://run/${game.appid}`);
+    beforeLaunch(game.appid).then(go => { if (go) openExternal(shortcutUrl(game.appid)); });
 }
 
 /** The pin and Play Next buttons, shared by card menus and the game page. */

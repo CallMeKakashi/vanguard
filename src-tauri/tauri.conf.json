@@ -10,7 +10,7 @@
         "frontendDist": "../dist"
     },
     "app": {
-        "windows": [{ "label": "main", "title": "Shelf", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 560 }],
+        "windows": [{ "label": "main", "title": "Shelf", "visible": false, "width": 1280, "height": 800, "minWidth": 360, "minHeight": 560 }],
         "security": {
             "csp": "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com"
         }

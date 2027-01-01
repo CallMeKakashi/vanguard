@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import eldenRingCoop from '@/assets/elden-ring-coop.jpg';
 import { Achievement, Game, Profile } from '../types';
 import { cacheGet, cacheSet } from './cache';
+import { foldCoop, foldCoopReplay } from './coop';
 import { desktop } from './desktop';
 import { addPlayed, addSnapshot, parseReplay, Played, Replay, Snapshot } from './recap';
 import { steam, SteamError } from './steam';
@@ -40,7 +41,7 @@ export const useCredentials = () => ({
     steamKey: useStored('vanguard-steam-key') || '',
 });
 
-/** Spacewar (480) is what co-op mods run under, so show it as Elden Ring co-op. */
+/** Spacewar (480) is what co-op mods run under, so show it as Elden Ring co-op. TOXIKK's time is added to it. */
 const dress = (g: Game): Game =>
     g.appid === 480 ? { ...g, name: 'ELDEN RING COOP', display_appid: 1245620, custom_header: eldenRingCoop } : g;
 
@@ -90,14 +91,15 @@ export function useLibrary() {
             const list: Game[] = owned.response?.games || [];
             const lately = new Map<number, Game>((recent.response?.games || []).map((g: Game) => [g.appid, g]));
             if (!list.some(g => g.appid === 480)) list.push({ appid: 480, name: 'Spacewar', playtime_forever: 0 });
-            return coopFirst(list).map(g => {
+            const merged = coopFirst(list).map(g => {
                 const r = lately.get(g.appid);
-                return dress({
+                return {
                     ...g,
                     playtime_forever: Math.max(g.playtime_forever, r?.playtime_forever ?? 0),
                     playtime_2weeks: r?.playtime_2weeks ?? g.playtime_2weeks,
-                });
+                };
             });
+            return foldCoop(merged, [...lately.values()]).map(dress);
         },
     });
     const profile = useQuery({
@@ -236,10 +238,10 @@ export function useReplay(year: number) {
         queryFn: async () => {
             const key = `replay:${steamId}:${year}`;
             const saved = await cacheGet<{ at: number; data: Replay }>(key);
-            if (saved && (year < new Date(saved.at).getFullYear() || Date.now() - saved.at < MONTH / 30)) return saved.data;
+            if (saved && (year < new Date(saved.at).getFullYear() || Date.now() - saved.at < MONTH / 30)) return foldCoopReplay(saved.data);
             const data = parseReplay(await steamGet(`replay/${steamId}/${year}`));
             await cacheSet(key, { at: Date.now(), data }); // "no review" is remembered too
-            return data;
+            return foldCoopReplay(data);
         },
     });
 }

@@ -7,6 +7,8 @@ import { emit, readJson, useHidden, useStored, write } from '../lib/store';
 import { track } from '../lib/usage';
 import { Game } from '../types';
 import Compare from './Compare';
+import Repack from './Repack';
+import { GameOnThisPc } from './ThisPc';
 import { AchievementIcon, launch, ListButtons, Notice, Source, VirtualRows } from './ui';
 
 /** `oldKey` is where an earlier version saved the note; it is read until the note is next edited. */
@@ -147,7 +149,9 @@ export default function GamePage({ game }: { game: Game }) {
                 <div className="flex flex-col justify-center gap-3 p-5">
                     <h1 ref={heading} tabIndex={-1} className="text-[28px] break-words">{game.name}</h1>
                     <p className="text-muted tabular-nums">{game.playtime_forever ? `${hours(game.playtime_forever)} played` : played(game)}</p>
-                    {game.shortcut && <p className="text-muted">A non-Steam game. Shelf counts its hours only while Shelf is open.</p>}
+                    {game.shortcut && <p className="text-muted">A non-Steam game. Shelf counts its hours while it runs; Settings can keep it running in the tray.</p>}
+                    {game.shortcut && <Repack appid={game.appid} />}
+                    {game.shortcut && <GameOnThisPc appid={game.appid} />}
                     <Source game={game} />
                     <Beat game={game} />
                     <div className="flex flex-wrap gap-2">
