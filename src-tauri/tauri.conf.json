@@ -17,7 +17,7 @@
     },
     "plugins": {
         "updater": {
-            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERGODQ5MEU2QjhCQzc1RjIKUldUeWRieTQ1cENFMzhpL3Btc3JnTksrZmxXSTBLZUZoVWVOOGlvY29QeXhFeU05aXJEOVFCK1YK",
+            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFQ0Y5MDQzNzRGRTlCRDEKUldUUm0vNTBRNURQZnNMWTVzandtNXRiamF0SSswN29EQlhDakRISUxiejUzSS9Pd1VvM0t2dW8K",
             "endpoints": ["https://github.com/CallMeKakashi/vanguard/releases/latest/download/latest.json"]
         }
     },
