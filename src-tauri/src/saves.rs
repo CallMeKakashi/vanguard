@@ -40,7 +40,7 @@ fn scan(root: &Path) -> io::Result<Files> {
             if meta.is_symlink() { continue; }
             if meta.is_dir() { walk(root, &path, out)?; continue; }
             let name = entry.file_name().to_string_lossy().to_lowercase();
-            if name == "desktop.ini" || name == "thumbs.db" || name.ends_with(".log") || name.ends_with(PARTIAL) { continue; }
+            if name == "desktop.ini" || name == "thumbs.db" || name.ends_with(".log") || name.ends_with(".ffs_db") || name.ends_with(".ffs_lock") || name.ends_with(PARTIAL) { continue; }
             let changed = meta.modified()?.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
             let relative = path.strip_prefix(root).map_err(io::Error::other)?;
             out.insert(relative.to_string_lossy().into_owned(), (meta.len(), changed));
@@ -214,6 +214,9 @@ mod tests {
 
         put(&local, "a", "mine");
         put(&local, "x.log", "skip");
+        // FreeFileSync keeps its own notes beside the saves it syncs.
+        put(&local, "sync.ffs_db", "mine");
+        put(&synced, "sync.ffs_db", "theirs, longer");
         put(&synced, "b", "theirs");
         put(&synced, "a", "theirs, longer");
         // Differing on a first sync: nothing happens until a side is picked.

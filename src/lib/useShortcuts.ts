@@ -147,7 +147,7 @@ let syncOne: ((appid: number) => Promise<number[]>) | undefined;
 export async function beforeLaunch(appid: number): Promise<boolean> {
     launched.set(appid, Date.now());
     const conflicts = await syncOne?.(appid).catch(error => (console.error(error), [appid]));
-    return !conflicts?.length || window.confirm("This game's saves couldn't be synced. See its page in Shelf. Play anyway?");
+    return !conflicts?.length || await window.confirm("This game's saves couldn't be synced. See its page in Shelf. Play anyway?");
 }
 
 /** Each save folder of one game, with when it and its synced copy last changed. */

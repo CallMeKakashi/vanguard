@@ -59,9 +59,9 @@ function SaveFolder({ save, here, synced, blocked }: { save: Save; here?: number
             </div>
             {!!backups?.length && (
                 <label className="block">Restore a backup
-                    <select className="field mt-1" value="" disabled={busy} onChange={e => {
+                    <select className="field mt-1" value="" disabled={busy} onChange={async e => {
                         const time = Number(e.target.value);
-                        if (window.confirm(`Put the files backed up on ${when(time)} back into this PC's save folder? What they replace is backed up.`)) {
+                        if (await window.confirm(`Put the files backed up on ${when(time)} back into this PC's save folder? What they replace is backed up.`)) {
                             run(async () => { await invoke('save_restore', { ...args, time }); setMessage('Restored.'); });
                         }
                     }}>
@@ -147,7 +147,7 @@ export function GameOnThisPc({ appid }: { appid: number }) {
     return (
         <div className="space-y-2 text-muted">
             {!saves.length && <p>No save folder is known for this game.</p>}
-            {checked && saves.map((s, i) => <SaveFolder key={s.local} save={saves[i]} here={s.here} synced={s.synced} blocked={async () => await isRunning(appid) ?? !window.confirm(`Shelf can't tell whether ${game.name} is running. Is it closed?`)} />)}
+            {checked && saves.map((s, i) => <SaveFolder key={s.local} save={saves[i]} here={s.here} synced={s.synced} blocked={async () => await isRunning(appid) ?? !(await window.confirm(`Shelf can't tell whether ${game.name} is running. Is it closed?`))} />)}
             {device.sync && <>
                 <FindSaves name={game.name} gameFolder={game.startDir} played={played} known={saves.map(s => s.local)} add={add} />
                 <button className="btn" onClick={choose}>Add a save folder by hand</button>

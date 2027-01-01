@@ -61,7 +61,7 @@ export default function Repack({ appid }: { appid: number }) {
             <div className="flex flex-wrap gap-2">
                 {!status.fixed && <button className="btn" disabled={busy} onClick={locate}>{status.exe ? 'I moved it' : 'Find the installed game'}</button>}
                 {status.exe && <button className="btn" disabled={busy} onClick={() => run(async () => { await invoke('repack_uninstall', args); return 'The uninstaller is open.'; })}>Uninstall</button>}
-                {!status.exe && <button className="btn" disabled={busy} onClick={() => { if (window.confirm('Remove this game from Steam and from the repack launcher?')) remove(); }}>Remove from Steam</button>}
+                {!status.exe && <button className="btn" disabled={busy} onClick={async () => { if (await window.confirm('Remove this game from Steam and from the repack launcher?')) remove(); }}>Remove from Steam</button>}
             </div>
             <p role="status">{message}</p>
         </div>
