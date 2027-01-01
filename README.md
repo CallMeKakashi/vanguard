@@ -70,11 +70,11 @@ Building installers needs the update signing key in `TAURI_SIGNING_PRIVATE_KEY`;
 
 The app installs a newer release from **Settings**, and only one signed with this repository's key. To set the key up, once:
 
-1. Run `npx tauri signer generate -w "$HOME/.tauri/shelf.key"` and choose a password.
-2. Put the text of `shelf.key.pub` in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
-3. In the repository's Actions secrets, add `TAURI_SIGNING_PRIVATE_KEY` (the text of `shelf.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+1. Run `npx tauri signer generate -w "$HOME/.tauri/shelf-2.key"` and choose a password.
+2. Put the text of `shelf-2.key.pub` in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+3. In the repository's Actions secrets, add `TAURI_SIGNING_PRIVATE_KEY` (the text of `shelf-2.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
-Keep `shelf.key` safe: without it, installed apps can't be updated.
+Keep `shelf-2.key` safe: without it, installed apps can't be updated.
 
 Released builds are not code-signed. On Windows, choose **More info**, then **Run anyway**. On macOS, if it says the app is damaged, run `xattr -cr /Applications/Shelf.app` once.
 
