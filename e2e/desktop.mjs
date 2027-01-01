@@ -63,7 +63,7 @@ test('a wrong key is rejected by Steam, with a way to fix it', async () => {
     await page.getByText('Steam rejected the sign-in details').waitFor({ timeout: 30000 });
     await page.getByRole('button', { name: 'Edit details' }).click();
     await page.getByRole('button', { name: 'Check for updates' }).click();
-    await page.getByText(/You are up to date|Couldn't check/).or(page.getByRole('button', { name: /^Download/ })).waitFor({ timeout: 20000 });
+    await page.getByText(/You are up to date|Couldn't check/).or(page.getByRole('button', { name: /^Install/ })).waitFor({ timeout: 20000 });
     await page.keyboard.press('Escape');
 });
 

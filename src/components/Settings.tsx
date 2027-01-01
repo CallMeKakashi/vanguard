@@ -1,3 +1,4 @@
+import type { Update } from '@tauri-apps/plugin-updater';
 import { ReactNode, useState } from 'react';
 import { version } from '../../package.json';
 import { useCredentials } from '../lib/api';
@@ -44,29 +45,42 @@ function Usage() {
 
 const RELEASES = 'https://github.com/CallMeKakashi/vanguard/releases';
 
-// ponytail: links to the download page; in-app install needs the Tauri updater and a signing key.
+/** Checks the latest release and installs it; the app only takes a download signed with its own key. */
 function Updates() {
-    const [state, setState] = useState('');
+    const [update, setUpdate] = useState<Update>();
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(false);
     if (!desktop) return null;
-    const check = async () => {
-        setState('checking');
-        try {
-            const res = await fetch('https://api.github.com/repos/CallMeKakashi/vanguard/releases/latest');
-            if (res.status === 404) return setState('latest');
-            if (!res.ok) throw new Error(String(res.status));
-            const tag: string = (await res.json()).tag_name.replace(/^v/, '');
-            setState(tag.localeCompare(version, undefined, { numeric: true }) > 0 ? tag : 'latest');
-        } catch {
-            setState('failed');
-        }
+    const run = async (work: () => Promise<void>, failed: string) => {
+        setBusy(true);
+        try { await work(); } catch (error) { console.error(error); setMessage(failed); }
+        setBusy(false);
     };
-    const newer = !['', 'checking', 'latest', 'failed'].includes(state);
+    const check = () => run(async () => {
+        setMessage('');
+        const { check } = await import('@tauri-apps/plugin-updater');
+        const found = await check();
+        setUpdate(found ?? undefined);
+        if (!found) setMessage('You are up to date.');
+    }, "Couldn't check. Try again.");
+    const install = () => run(async () => {
+        let size = 0, got = 0;
+        await update!.downloadAndInstall(event => {
+            if (event.event === 'Started') size = event.data.contentLength ?? 0;
+            if (event.event === 'Progress') got += event.data.chunkLength;
+            setMessage(size ? `Downloading… ${Math.round(got / size * 100)}%` : 'Downloading…');
+        });
+        // Windows closes Shelf to install and opens it again; elsewhere Shelf restarts itself.
+        const { relaunch } = await import('@tauri-apps/plugin-process');
+        await relaunch();
+    }, "Couldn't install. Download it from the releases page instead.");
     return (
         <div className="flex flex-wrap items-center gap-2">
-            {newer
-                ? <button className="btn" onClick={() => openExternal(RELEASES)}>Download {state}</button>
-                : <button className="btn" disabled={state === 'checking'} onClick={check}>Check for updates</button>}
-            <span role="status" className="text-muted">{state === 'latest' ? 'You are up to date.' : state === 'failed' ? "Couldn't check. Try again." : ''}</span>
+            {update
+                ? <button className="btn" disabled={busy} onClick={install}>Install {update.version}</button>
+                : <button className="btn" disabled={busy} onClick={check}>Check for updates</button>}
+            {message.startsWith("Couldn't install") && <button className="btn" onClick={() => openExternal(RELEASES)}>Open releases</button>}
+            <span role="status" className="text-muted">{message}</span>
         </div>
     );
 }

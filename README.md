@@ -64,6 +64,18 @@ npm run desktop:build
 
 Installers are written to `src-tauri/target/release/bundle/`.
 
+Building installers needs the update signing key in `TAURI_SIGNING_PRIVATE_KEY`; without it, build the program alone with `npm run desktop:build -- --no-bundle`.
+
+### Updates
+
+The app installs a newer release from **Settings**, and only one signed with this repository's key. To set the key up, once:
+
+1. Run `npx tauri signer generate -w "$HOME/.tauri/shelf.key"` and choose a password.
+2. Put the text of `shelf.key.pub` in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+3. In the repository's Actions secrets, add `TAURI_SIGNING_PRIVATE_KEY` (the text of `shelf.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+Keep `shelf.key` safe: without it, installed apps can't be updated.
+
 Released builds are not code-signed. On Windows, choose **More info**, then **Run anyway**. On macOS, if it says the app is damaged, run `xattr -cr /Applications/Shelf.app` once.
 
 The desktop app calls Steam directly, so it doesn't run the local web server.
