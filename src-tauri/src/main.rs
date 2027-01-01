@@ -527,6 +527,8 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![steam_shortcuts, steam_art, running_programs, steam_installed, steam_collections, epic_installs, device_info, folders_changed, playtime_files, save_rules, save_rules_write, save_sync, save_backups, save_restore, find_saves, repack_status, repack_detections, repack_locate, repack_uninstall, repack_forget, steam_accounts, steam_running, steam_write, profile_read, profile_write, locate, playtime_add, background, set_background, launcher_files, files_exist])
         .run(tauri::generate_context!())
         .expect("failed to start Shelf");

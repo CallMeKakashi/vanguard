@@ -30,6 +30,8 @@
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-http": "^2.10.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "cmdk": "^1.0.0",
     "cors": "^2.8.5",
     "express": "^4.21.2",
